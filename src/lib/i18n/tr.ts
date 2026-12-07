@@ -705,6 +705,7 @@ export const tr = {
     pushUnsupported: "Bu tarayıcı arka plan bildirimlerini desteklemiyor",
     pushTestSent: "Test bildirimi gönderildi",
     pushTestNone: "Ulaşılan cihaz yok — önce etkinleştir",
+    pushNotConfigured: "Sunucuda bildirim anahtarları tanımlı değil — yönetici VAPID anahtarlarını eklemeli",
     pushServerHint: "Hatırlatıcı saati geldiğinde sunucu tarafı bildirim de gönderilir — uygulama kapalıyken bile ulaşır.",
     reminderTypes: {
       breakfast: "Kahvaltı",

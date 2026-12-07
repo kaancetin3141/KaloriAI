@@ -707,6 +707,7 @@ export const en: Dictionary = {
     pushUnsupported: "This browser doesn't support background notifications",
     pushTestSent: "Test notification sent",
     pushTestNone: "No device reached — enable first",
+    pushNotConfigured: "Server push keys are not configured — an admin must add the VAPID keys",
     pushServerHint: "When a reminder is due, the server also sends a background notification — it arrives even with the app closed.",
     reminderTypes: {
       breakfast: "Breakfast",

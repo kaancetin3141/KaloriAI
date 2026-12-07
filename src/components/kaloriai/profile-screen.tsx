@@ -712,6 +712,10 @@ export function ProfileScreen() {
   const enablePush = async () => {
     setPushBusy(true);
     try {
+      // ÖNCE sunucuda VAPID var mı? Yoksa tarayıcıdan izin istemek anlamsız:
+      // kullanıcı izni verir, abonelik oluşur ama hiçbir bildirim gönderilemez.
+      const keyRes = await api<{ publicKey: string | null }>("/api/push");
+      if (!keyRes.publicKey) throw new Error("push-not-configured");
       if ("Notification" in window && Notification.permission === "default") {
         const perm = await Notification.requestPermission();
         setNotifPerm(perm);
@@ -722,8 +726,6 @@ export function ProfileScreen() {
       }
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
-      const keyRes = await api<{ publicKey: string | null }>("/api/push");
-      if (!keyRes.publicKey) throw new Error("push-not-configured");
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey) as BufferSource,
@@ -738,8 +740,13 @@ export function ProfileScreen() {
       });
       setPushState("on");
       toast({ description: dict.profile.pushOn });
-    } catch {
-      toast({ description: dict.common.error, variant: "destructive" });
+    } catch (err) {
+      // VAPID anahtarları sunucuda yoksa genel "hata" yerine ne yapılacağını söyle
+      if (err instanceof Error && err.message.includes("push-not-configured")) {
+        toast({ description: dict.profile.pushNotConfigured, variant: "destructive" });
+      } else {
+        toast({ description: dict.common.error, variant: "destructive" });
+      }
     } finally {
       setPushBusy(false);
     }

@@ -14,7 +14,11 @@ function ensureConfigured(): boolean {
 }
 
 export function getVapidPublicKey(): string | null {
-  return process.env.VAPID_PUBLIC_KEY ?? null;
+  // Genel anahtar tek başına yetmez: abonelik oluşturulur ama gönderim
+  // yapılamaz. "Yapılandırıldı" sayılması için İKİ anahtar da gerekli.
+  const pub = process.env.VAPID_PUBLIC_KEY;
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  return pub && priv ? pub : null;
 }
 
 export interface PushPayload {

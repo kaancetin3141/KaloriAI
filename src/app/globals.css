@@ -368,9 +368,12 @@
   background: oklch(0.577 0.1 150 / 60%);
 }
 
-/* Safe area for mobile bottom nav */
+/* Safe area for mobile bottom nav.
+   0.75rem taban: iPhone home-indicator / Android gesture bar üstünde
+   butonlar ekran kenarına yapışmıyor. env() destekleyen cihazlarda
+   gerçek inset (34px) kullanılır. */
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), 0.25rem);
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
 /* Subtle food-pattern background for auth screen */
