@@ -95,6 +95,7 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shadcn vendored: embla seçim durumunu mount'ta senkronize eder
     onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)

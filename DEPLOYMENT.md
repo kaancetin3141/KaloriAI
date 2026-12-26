@@ -28,6 +28,13 @@ sudo apt-get update && sudo apt-get install -y nginx certbot python3-certbot-ngi
 
 > Swap önerisi (1 GB RAM VDS): `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`
 
+> **İki şema / iki ortam:** `prisma/schema.prisma` **PostgreSQL 17** (üretim, varsayılan).
+> `prisma/schema.sqlite.prisma` z.ai sandbox aynasıdır (sandbox'ta PostgreSQL yoktur);
+> sandbox `.env`'i `PRISMA_SCHEMA=prisma/schema.sqlite.prisma` tanımlar ve `scripts/db.sh`
+> sarmalayıcısı (db:push / db:generate) bu değişkeni otomatik uygular. Şema değişikliğinde
+> **iki dosyayı birlikte** güncelle. Geliştirme sunucusu portu: varsayılan 3000;
+> başka port için `DEV_PORT=3003 bun run dev` (üretim Portu systemd `Environment=PORT` ile verir).
+
 ## 2. Kodu Alma + Ortam
 
 ```bash
@@ -43,7 +50,8 @@ nano .env
 `.env` üretim değerleri:
 
 ```ini
-DATABASE_URL=file:./db/custom.db
+# Üretim: PostgreSQL 17 (varsayılan şema prisma/schema.prisma)
+DATABASE_URL=postgresql://kaloriai_user:SIFRE@127.0.0.1:5432/kaloriai
 
 # Üretimde önerilir: harici pinger uptime-kitor/cron ile push taraması
 CRON_SECRET=<openssl rand -hex 32 çıktısı>

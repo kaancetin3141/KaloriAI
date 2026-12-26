@@ -137,6 +137,7 @@ export function ActiveSession({ date }: Props) {
   const loadedKeys = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (session) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- yeni oturum prop değişiminde yerel durum bilinçli sıfırlanır (remount yerine)
       setStep("train");
       setRest(null);
       setSaveErr(null);

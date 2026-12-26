@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { Camera, ChartLine, Dumbbell, Loader2, RotateCcw, Soup, Sparkles, TrendingDown, Zap } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
@@ -266,6 +266,9 @@ function EmbeddedHint() {
   );
 }
 
+/** useSyncExternalStore için boş abonelik — iframe durumu yüklemeden sonra değişmez */
+const subscribeNoop = () => () => {};
+
 export function AuthScreen() {
   const { dict, locale, setLocale } = useAppStore();
   const { toast } = useToast();
@@ -276,15 +279,20 @@ export function AuthScreen() {
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-  const [inIframe, setInIframe] = useState(false);
 
-  useEffect(() => {
-    try {
-      setInIframe(window.self !== window.top);
-    } catch {
-      setInIframe(true); // cross-origin erişim hatası = iframe
-    }
-  }, []);
+  /* iframe algılama: tarayıcı ortamı okunduğu için useSyncExternalStore doğru desen —
+   * SSR'da false, istemcide gerçek değer; setState-in-effect kaskadı yaşanmaz */
+  const inIframe = useSyncExternalStore(
+    subscribeNoop,
+    () => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true; // cross-origin erişim hatası = iframe
+      }
+    },
+    () => false
+  );
 
   function validate(): boolean {
     const e: Record<string, string> = {};

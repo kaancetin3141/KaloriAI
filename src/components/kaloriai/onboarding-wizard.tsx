@@ -111,6 +111,91 @@ function num(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/* ---------- Small building blocks (modül kapsamı — her render'da yeniden
+ * oluşturulmaz, içlerindeki durum sıfırlanmaz) ---------- */
+
+function ChoiceCard({
+  selected,
+  onSelect,
+  icon: Icon,
+  label,
+  sub,
+  name,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  icon?: React.ComponentType<{ className?: string }>;
+  label: string;
+  sub?: string;
+  name: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn(
+        "flex min-h-11 w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors",
+        selected
+          ? "border-primary bg-primary/10 text-foreground"
+          : "border-border bg-card hover:bg-accent"
+      )}
+    >
+      {Icon && (
+        <span
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+            selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+          )}
+        >
+          <Icon className="h-5 w-5" aria-hidden />
+        </span>
+      )}
+      <span className="flex-1">
+        <span className="block font-medium leading-tight">{label}</span>
+        {sub && <span className="mt-0.5 block text-xs text-muted-foreground">{sub}</span>}
+      </span>
+      {selected && <Check className="h-5 w-5 shrink-0 text-primary" aria-hidden />}
+      <span className="sr-only">{name}</span>
+    </button>
+  );
+}
+
+function Segmented({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: string; label: string }[];
+  value: string | null;
+  onChange: (v: string) => void;
+  label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "min-h-11 rounded-xl border px-4 py-2.5 font-medium transition-colors",
+            value === o.value
+              ? "border-primary bg-primary/10 text-foreground"
+              : "border-border bg-card hover:bg-accent"
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function OnboardingWizard() {
   const { dict, locale, setLocale } = useAppStore();
   const { toast } = useToast();
@@ -250,90 +335,6 @@ export function OnboardingWizard() {
     } catch {
       toast({ title: dict.common.error, description: dict.errors.network, variant: "destructive" });
     }
-  }
-
-  /* ---------- Small building blocks ---------- */
-
-  function ChoiceCard({
-    selected,
-    onSelect,
-    icon: Icon,
-    label,
-    sub,
-    name,
-  }: {
-    selected: boolean;
-    onSelect: () => void;
-    icon?: React.ComponentType<{ className?: string }>;
-    label: string;
-    sub?: string;
-    name: string;
-  }) {
-    return (
-      <button
-        type="button"
-        role="radio"
-        aria-checked={selected}
-        onClick={onSelect}
-        className={cn(
-          "flex min-h-11 w-full items-center gap-3 rounded-xl border p-4 text-left transition-colors",
-          selected
-            ? "border-primary bg-primary/10 text-foreground"
-            : "border-border bg-card hover:bg-accent"
-        )}
-      >
-        {Icon && (
-          <span
-            className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-              selected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            )}
-          >
-            <Icon className="h-5 w-5" aria-hidden />
-          </span>
-        )}
-        <span className="flex-1">
-          <span className="block font-medium leading-tight">{label}</span>
-          {sub && <span className="mt-0.5 block text-xs text-muted-foreground">{sub}</span>}
-        </span>
-        {selected && <Check className="h-5 w-5 shrink-0 text-primary" aria-hidden />}
-        <span className="sr-only">{name}</span>
-      </button>
-    );
-  }
-
-  function Segmented({
-    options,
-    value,
-    onChange,
-    label,
-  }: {
-    options: { value: string; label: string }[];
-    value: string | null;
-    onChange: (v: string) => void;
-    label: string;
-  }) {
-    return (
-      <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={value === o.value}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              "min-h-11 rounded-xl border px-4 py-2.5 font-medium transition-colors",
-              value === o.value
-                ? "border-primary bg-primary/10 text-foreground"
-                : "border-border bg-card hover:bg-accent"
-            )}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    );
   }
 
   const stepHeader = (title: string, sub?: string) => (
