@@ -46,6 +46,7 @@ export interface SessionUser {
   locale: string;
   unitSystem: string;
   isPremium: boolean;
+  premiumEndsAt?: string | null;
   onboarded: boolean;
 }
 

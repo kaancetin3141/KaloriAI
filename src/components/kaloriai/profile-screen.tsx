@@ -1761,12 +1761,14 @@ export function ProfileScreen() {
             {user.isPremium && (
               <span className="text-xs text-muted-foreground flex items-center gap-1">
                 <BadgeCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
-                {dict.profile.premiumActive}
+                {user.premiumEndsAt
+                  ? `${dict.profile.premiumEnds} ${new Date(user.premiumEndsAt).toLocaleDateString(user.locale)}`
+                  : dict.profile.premiumActive}
               </span>
             )}
           </div>
           <div className="sm:ml-auto">
-            {user.isPremium ? (
+            {user.premiumEndsAt ? null : user.isPremium ? (
               <Button
                 variant="outline"
                 className="min-h-[44px] text-destructive hover:text-destructive"

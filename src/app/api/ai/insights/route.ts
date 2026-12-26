@@ -5,6 +5,7 @@ import { requireUser, errorResponse, ApiError } from "@/lib/auth";
 import { appDaysAgoStr } from "@/lib/tz";
 import { calcStreak } from "@/lib/calculations";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
+import { aiTextAllowed } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -110,6 +111,7 @@ export async function POST(req: Request) {
       return Response.json({ insight: cached.text, cached: true, stats });
     }
 
+    if (!aiTextAllowed(user)) throw new ApiError("QUOTA_EXCEEDED", 429);
     const jobId = createAiJob(user.id);
     startAiJob(jobId, async () => {
       const zai = await ZAI.create();

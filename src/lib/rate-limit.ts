@@ -9,16 +9,17 @@
 
 interface Bucket {
   hits: number[]; // timestamp ms
+  windowMs: number;
 }
 
 const buckets = new Map<string, Bucket>();
 
 /** Eski bucket'ları temizle — her 1000 çağrıda bir sweeping */
 let calls = 0;
-function sweep(now: number, maxAgeMs: number): void {
+function sweep(now: number): void {
   if (++calls % 1000 !== 0) return;
   for (const [key, bucket] of buckets) {
-    bucket.hits = bucket.hits.filter((t) => now - t < maxAgeMs);
+    bucket.hits = bucket.hits.filter((t) => now - t < bucket.windowMs);
     if (bucket.hits.length === 0) buckets.delete(key);
   }
 }
@@ -31,10 +32,10 @@ export interface RateLimitResult {
 
 export function checkRateLimit(key: string, max: number, windowMs: number): RateLimitResult {
   const now = Date.now();
-  sweep(now, windowMs);
+  sweep(now);
   let bucket = buckets.get(key);
   if (!bucket) {
-    bucket = { hits: [] };
+    bucket = { hits: [], windowMs };
     buckets.set(key, bucket);
   }
   bucket.hits = bucket.hits.filter((t) => now - t < windowMs);
@@ -64,4 +65,11 @@ export function clientIp(req: Request): string {
     if (parts.length > 0) return parts[parts.length - 1];
   }
   return "unknown";
+}
+
+/** Fotoğraf dışı AI uçları: kullanıcı başına günlük tavan (AI maliyeti sınırsız kalmasın). */
+export function aiTextAllowed(user: { id: string; email: string }): boolean {
+  // Demo hesapları ortak kullanıldığı için tavanları daha yüksek.
+  const max = user.email.endsWith("@demo.kaloriai.app") ? 300 : 60;
+  return checkRateLimit(`ai-text:${user.id}`, max, 24 * 3600_000).allowed;
 }

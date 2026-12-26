@@ -55,7 +55,7 @@ export function PaywallDialog({ open, onClose }: { open: boolean; onClose: () =>
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.code === "TRIAL_USED") {
-        toast({ title: dict.premium.legal });
+        toast({ title: dict.premium.trialUsed });
       } else {
         toast({ title: dict.common.error, variant: "destructive" });
       }

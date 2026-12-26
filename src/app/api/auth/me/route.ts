@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser, errorResponse, isPremium } from "@/lib/auth";
+import { premiumUntil } from "@/lib/premium";
 
 /** Defensive parse of the Profile.mealNames JSON column */
 function parseMealNames(raw: string): Record<string, string> | null {
@@ -32,6 +33,8 @@ export async function GET() {
         locale: user.locale,
         unitSystem: user.unitSystem,
         isPremium: premiumActive === true,
+        // yalnız iptal edilmişse dolu: ne zamana kadar süreceği
+        premiumEndsAt: premiumActive && subscription?.cancelledAt ? premiumUntil(subscription) : null,
         onboarded: profile?.onboarded ?? false,
       },
       mealNames: profile?.mealNames ? parseMealNames(profile.mealNames) : null,
