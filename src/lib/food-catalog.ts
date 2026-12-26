@@ -219,6 +219,7 @@ export const SEED_FOODS: SeedFood[] = [
   { name: "Mısır (haşlanmış)", nameEn: "Sweet corn (boiled)", category: "vegetable", kcal100: 108, protein100: 3.2, carb100: 22.5, fat100: 1, fiber100: 2.4, sugar100: 4.5, sodium100: 2, satFat100: 0.2, servings: [{ label: "1 koçan (taneleri)", grams: 150 }] },
   { name: "Bezelye", nameEn: "Green peas (cooked)", category: "vegetable", kcal100: 84, protein100: 5.4, carb100: 15.6, fat100: 0.2, fiber100: 5.5, sugar100: 5.7, sodium100: 3, satFat100: 0, servings: [{ label: "1 porsiyon", grams: 150 }] },
   { name: "Semizotu", nameEn: "Purslane", category: "vegetable", kcal100: 16, protein100: 1.3, carb100: 3.4, fat100: 0.1, fiber100: 0.9, sugar100: 0.5, sodium100: 23, satFat100: 0, servings: [{ label: "1 porsiyon (salata)", grams: 100 }] },
+  { name: "Karışık Salata", nameEn: "Mixed green salad", category: "vegetable", kcal100: 50, protein100: 1.5, carb100: 7, fat100: 2.2, fiber100: 2.2, sugar100: 3, sodium100: 120, satFat100: 0.4, servings: [{ label: "1 kase", grams: 200 }, { label: "1 tabak", grams: 250 }] },
   { name: "Avokado", nameEn: "Avocado", category: "fruit", kcal100: 160, protein100: 2, carb100: 8.5, fat100: 15, fiber100: 6.7, sugar100: 0.7, sodium100: 7, satFat100: 2.1, servings: [{ label: "1 adet", grams: 200 }, { label: "1 yarım", grams: 100 }] },
 
   // ─── Temel — Kuruyemiş & Yağ ───────────────────────────────────────────────

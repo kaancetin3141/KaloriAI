@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Coffee,
   Copy,
+  Cpu,
   Droplets,
   Dumbbell,
   Flame,
@@ -55,6 +56,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AiCapture } from "@/components/kaloriai/ai-capture";
+import { LocalVisionCapture } from "@/components/kaloriai/local-vision-capture";
 import { VoiceCapture } from "@/components/kaloriai/voice-capture";
 import { AiResultEditor, type AiEditorResult } from "@/components/kaloriai/ai-result-editor";
 import {
@@ -341,6 +343,7 @@ export function TodayScreen() {
   const date = useMemo(() => appToday(), []);
 
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [localCaptureOpen, setLocalCaptureOpen] = useState(false);
   const [textOpen, setTextOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [waterCustomOpen, setWaterCustomOpen] = useState(false);
@@ -666,13 +669,26 @@ export function TodayScreen() {
       {/* Action grid */}
       <motion.section {...fade(2)} aria-label={dict.today.takePhoto} className="space-y-3">
         <Button
-          onClick={() => setCaptureOpen(true)}
+          onClick={() => setLocalCaptureOpen(true)}
           className="h-auto w-full flex-col items-center gap-1 rounded-2xl bg-gradient-to-br from-primary to-primary/80 py-4 shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/25 active:scale-[0.98]"
         >
-          <Camera className="h-6 w-6" aria-hidden />
-          <span className="text-base font-semibold">{dict.today.takePhoto}</span>
-          <span className="text-xs font-normal opacity-80">{dict.today.takePhotoSub}</span>
+          <span className="flex items-center gap-2">
+            <Camera className="h-6 w-6" aria-hidden />
+            <span className="text-base font-semibold">{dict.today.takePhoto}</span>
+          </span>
+          <span className="flex items-center gap-1 text-xs font-normal opacity-80">
+            <Cpu className="h-3 w-3" aria-hidden />
+            {dict.vision.sub}
+          </span>
         </Button>
+        <button
+          type="button"
+          onClick={() => setCaptureOpen(true)}
+          className="kai-pressable -mt-1 flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-card/50 px-3 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
+          {dict.vision.cloudAlt}
+        </button>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Button
             variant="outline"
@@ -1040,7 +1056,8 @@ export function TodayScreen() {
         </DialogContent>
       </Dialog>
 
-      {/* AI photo flow */}
+      {/* Photo flows: yerli motor (API'siz) + bulut AI alternatifi */}
+      <LocalVisionCapture open={localCaptureOpen} onClose={() => setLocalCaptureOpen(false)} />
       <AiCapture open={captureOpen} onClose={() => setCaptureOpen(false)} />
       <VoiceCapture open={voiceOpen} onClose={() => setVoiceOpen(false)} />
 

@@ -132,11 +132,28 @@ model Food {
   logItems     MealLogItem[]
   favorites    Favorite[]
   frequentBy   FrequentFood[]
+  fingerprints FoodFingerprint[]
 
   @@index([name])
   @@index([userId])
   @@index([barcode])
   @@index([source])
+}
+
+/**
+ * Yerli Görü Motoru öğrenme havuzu: kullanıcı onayladıkça büyüyen sayısal
+ * parmak izleri. Fotoğrafın kendisi asla saklanmaz — yalnızca ~16 sayıdan
+ * ibaret öznitelik vektörü tutulur (görsel geri oluşturulamaz).
+ */
+model FoodFingerprint {
+  id        String   @id @default(cuid())
+  foodId    String
+  food      Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  features  String   // JSON: hueHist[12] + neutralRatio + satMean + valMean + edgeDensity
+  weight    Int      @default(1) // aynı benzerlik teyidi geldikçe artar
+  createdAt DateTime @default(now())
+
+  @@index([foodId])
 }
 
 model Serving {
