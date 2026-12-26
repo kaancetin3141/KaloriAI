@@ -35,7 +35,8 @@ export async function POST(req: Request) {
     });
     switch (parsed.data.action) {
       case "start_trial":
-        if (sub.trialEndsAt && sub.trialEndsAt > now) throw new ApiError("TRIAL_USED", 409);
+        // Deneme hesap başına bir kez; tarihi silinmez ki tekrar başlatılamasın.
+        if (sub.trialEndsAt) throw new ApiError("TRIAL_USED", 409);
         sub = await db.subscription.update({
           where: { userId: user.id },
           data: { tier: "premium", trialEndsAt: new Date(now.getTime() + 7 * 864e5), cancelledAt: null },
@@ -52,7 +53,8 @@ export async function POST(req: Request) {
       case "cancel":
         sub = await db.subscription.update({
           where: { userId: user.id },
-          data: { tier: "free", cancelledAt: now },
+          // Yenileme durur, ödenen dönem veya deneme sonuna kadar premium sürer.
+          data: { cancelledAt: now },
         });
         break;
     }

@@ -186,11 +186,10 @@ export function movingAverage(
   });
 }
 
-/** Linear regression slope helper (kg/day) */
-function regressionSlope(ys: number[]): number {
+/** Linear regression slope helper (kg/day); xs = gün cinsinden gerçek tarih */
+function regressionSlope(xs: number[], ys: number[]): number {
   const n = ys.length;
   if (n < 2) return 0;
-  const xs = ys.map((_, i) => i);
   const mx = xs.reduce((a, b) => a + b, 0) / n;
   const my = ys.reduce((a, b) => a + b, 0) / n;
   let num = 0;
@@ -221,7 +220,10 @@ export function adaptiveTdee(input: AdaptiveInput): { tdee: number; confidence: 
     return { tdee: input.previousTdee ?? 0, confidence: "low" };
   }
   const avgIntake = logged.reduce((a, b) => a + b, 0) / logged.length;
-  const kgPerDay = regressionSlope(w.map((x) => x.weightKg));
+  const kgPerDay = regressionSlope(
+    w.map((x) => Date.parse(x.date) / 864e5),
+    w.map((x) => x.weightKg)
+  );
   const raw = avgIntake - kgPerDay * KCAL_PER_KG;
   const smoothed = input.previousTdee ? raw * 0.7 + input.previousTdee * 0.3 : raw;
   const clamped = Math.min(Math.max(Math.round(smoothed), 1000), 6000);
@@ -323,16 +325,11 @@ export function projectGoalWeight(input: ProjectionInput): ProjectionResult {
     return { status: "reached", trendFromData: sorted.length >= 3, weeksLeft: 0 };
   }
 
-  // Trend from real weigh-ins: slope per index → convert via day span
+  // Trend from real weigh-ins, over their real dates
   let trendPerWeek: number | null = null;
   if (sorted.length >= 3) {
-    const ys = sorted.map((w) => w.weightKg);
-    const slopePerIndex = regressionSlope(ys); // kg per measurement index
-    const first = new Date(sorted[0].date + "T00:00:00");
-    const last = new Date(sorted[sorted.length - 1].date + "T00:00:00");
-    const daySpan = Math.max((last.getTime() - first.getTime()) / 86_400_000, 1);
-    const perDay = (slopePerIndex * (sorted.length - 1)) / daySpan;
-    const perWeek = perDay * 7;
+    const perWeek =
+      7 * regressionSlope(sorted.map((w) => Date.parse(w.date) / 864e5), sorted.map((w) => w.weightKg));
     if (Math.abs(perWeek) > 0.01) trendPerWeek = perWeek; // ignore flat/numerical-zero trends
   }
   const trendFromData = trendPerWeek != null;

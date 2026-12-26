@@ -2,6 +2,7 @@ import { z } from "zod";
 import ZAI from "z-ai-web-dev-sdk";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
+import { aiTextAllowed } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -79,6 +80,7 @@ export async function POST(req: Request) {
     if (!parsed.success) throw new ApiError("VALIDATION", 400);
 
     const { ingredients, locale, vegan } = parsed.data;
+    if (!aiTextAllowed(user)) throw new ApiError("QUOTA_EXCEEDED", 429);
     const jobId = createAiJob(user.id);
 
     startAiJob(jobId, async () => {

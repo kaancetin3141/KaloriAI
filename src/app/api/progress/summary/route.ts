@@ -12,16 +12,19 @@ export async function GET(req: Request) {
     for (let i = days - 1; i >= 0; i--) {
       dates.push(appDaysAgoStr(i));
     }
-    const [logs, targets, workouts, water, measurements, streakDates] = await Promise.all([
+    // Harcama tahmini seçilen grafik aralığından bağımsız: hep son 28 gün.
+    const tdeeDates = Array.from({ length: 28 }, (_, i) => appDaysAgoStr(27 - i));
+    const since = tdeeDates[0] < dates[0] ? tdeeDates[0] : dates[0];
+    const [allLogs, targets, workouts, water, allMeasurements, streakDates] = await Promise.all([
       db.mealLog.findMany({
-        where: { userId: user.id, date: { in: dates }, deletedAt: null, isTemplate: false },
+        where: { userId: user.id, date: { gte: since, lte: dates[dates.length - 1] }, deletedAt: null, isTemplate: false },
         include: { items: true },
       }),
       db.targets.findUnique({ where: { userId: user.id } }),
       db.workout.findMany({ where: { userId: user.id, date: { in: dates } } }),
       db.waterLog.findMany({ where: { userId: user.id, date: { in: dates } } }),
       db.bodyMeasurement.findMany({
-        where: { userId: user.id, date: { gte: dates[0] } },
+        where: { userId: user.id, date: { gte: since } },
         orderBy: { date: "asc" },
       }),
       // Seri tüm zamanların kayıt tarihlerinden hesaplanır: days=7 penceresiyle
@@ -31,6 +34,9 @@ export async function GET(req: Request) {
         where: { userId: user.id, deletedAt: null, isTemplate: false },
       }),
     ]);
+
+    const logs = allLogs.filter((l) => l.date >= dates[0]);
+    const measurements = allMeasurements.filter((m) => m.date >= dates[0]);
 
     const byDate = dates.map((d) => {
       const dayLogs = logs.filter((l) => l.date === d);
@@ -59,11 +65,13 @@ export async function GET(req: Request) {
       count: logs.filter((l) => l.mealType === m).length,
     }));
 
-    // adaptive TDEE from last 14 days
-    const last14 = byDate.slice(-14).map((d) => d.kcal || null);
+    const intakeByDate = new Map<string, number>();
+    for (const l of allLogs) {
+      intakeByDate.set(l.date, (intakeByDate.get(l.date) ?? 0) + l.items.reduce((s, i) => s + i.kcal, 0));
+    }
     const { tdee: adaptive, confidence } = adaptiveTdee({
-      dailyIntake: last14,
-      weights: measurements.map((m) => ({ date: m.date, weightKg: m.weightKg ?? 0 })).filter((w) => w.weightKg > 0),
+      dailyIntake: tdeeDates.map((d) => intakeByDate.get(d) || null),
+      weights: allMeasurements.filter((m) => m.date >= tdeeDates[0]).map((m) => ({ date: m.date, weightKg: m.weightKg ?? 0 })).filter((w) => w.weightKg > 0),
       previousTdee: targets?.tdeeEstimate || null,
     });
 
