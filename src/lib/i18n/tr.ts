@@ -727,6 +727,7 @@ export const tr = {
     pushUnsupported: "Bu tarayıcı arka plan bildirimlerini desteklemiyor",
     pushTestSent: "Test bildirimi gönderildi",
     pushTestNone: "Ulaşılan cihaz yok — önce etkinleştir",
+    pushNotConfigured: "Sunucuda bildirim anahtarları tanımlı değil — yönetici VAPID anahtarlarını eklemeli",
     pushServerHint: "Hatırlatıcı saati geldiğinde sunucu tarafı bildirim de gönderilir — uygulama kapalıyken bile ulaşır.",
     reminderTypes: {
       breakfast: "Kahvaltı",
@@ -743,6 +744,7 @@ export const tr = {
     upgrade: "Premium'a geç",
     cancelPremium: "Premium'u iptal et",
     premiumActive: "Premium aktif",
+    premiumEnds: "Premium bitişi:",
     data: "Verim",
     exportData: "Verilerimi indir (JSON)",
     exportCsv: "CSV indir",
@@ -794,6 +796,7 @@ export const tr = {
     },
     monthly: "Aylık ₺149,99",
     yearly: "Yıllık ₺1.299,99 (2 ay bedava)",
+    trialUsed: "Ücretsiz deneme hakkını daha önce kullandın.",
     startTrial: "7 gün ücretsiz dene",
     subscribe: "Abone ol",
     restore: "Satın almayı geri yükle",

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { sendPushToUser } from "@/lib/push";
+import { sendPushToUser, getVapidPublicKey } from "@/lib/push";
 
 /**
  * Server-side reminder scheduler.
@@ -185,7 +185,18 @@ export function startScheduler(): void {
     .catch(() => {});
 }
 
-export function schedulerStatus(): { running: boolean; tz: string; lastScan?: ScanResult } {
+export function schedulerStatus(): {
+  running: boolean;
+  tz: string;
+  /** VAPID anahtarları sunucuda tanımlı mı? false ise push HİÇ gönderilemez. */
+  pushConfigured: boolean;
+  lastScan?: ScanResult;
+} {
   const state = globalThis.__kaloriaiScheduler;
-  return { running: Boolean(state), tz: APP_TZ, lastScan: state?.lastScan };
+  return {
+    running: Boolean(state),
+    tz: APP_TZ,
+    pushConfigured: Boolean(getVapidPublicKey()),
+    lastScan: state?.lastScan,
+  };
 }

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
 import { appToday } from "@/lib/tz";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
+import { aiTextAllowed } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
     const remainingKcal = Math.max(Math.round(effectiveKcal - consumedKcal), 0);
     const remainingProtein = Math.max(Math.round(effectiveProtein - consumedProtein), 0);
 
+    if (!aiTextAllowed(user)) throw new ApiError("QUOTA_EXCEEDED", 429);
     const jobId = createAiJob(user.id);
     startAiJob(jobId, async () => {
       const lang = locale === "en" ? "English" : "Turkish";

@@ -729,6 +729,7 @@ export const en: Dictionary = {
     pushUnsupported: "This browser doesn't support background notifications",
     pushTestSent: "Test notification sent",
     pushTestNone: "No device reached — enable first",
+    pushNotConfigured: "Server push keys are not configured — an admin must add the VAPID keys",
     pushServerHint: "When a reminder is due, the server also sends a background notification — it arrives even with the app closed.",
     reminderTypes: {
       breakfast: "Breakfast",
@@ -745,6 +746,7 @@ export const en: Dictionary = {
     upgrade: "Go Premium",
     cancelPremium: "Cancel Premium",
     premiumActive: "Premium active",
+    premiumEnds: "Premium ends:",
     data: "My data",
     exportData: "Export my data (JSON)",
     exportCsv: "Download CSV",
@@ -796,6 +798,7 @@ export const en: Dictionary = {
     },
     monthly: "₺149.99 / month",
     yearly: "₺1,299.99 / year (2 months free)",
+    trialUsed: "You have already used your free trial.",
     startTrial: "Start 7-day free trial",
     subscribe: "Subscribe",
     restore: "Restore purchase",
