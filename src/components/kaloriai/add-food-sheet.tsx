@@ -38,6 +38,7 @@ import { useToast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
+import { FoodGradeBadge, FoodGradeInfo } from "@/components/kaloriai/food-grade";
 import type { FoodItem } from "@/lib/types";
 
 /** Local YYYY-MM-DD */
@@ -191,7 +192,9 @@ function AddFoodPanel({
           </Button>
         </div>
 
-        <div className="mt-3 flex gap-2">
+        <FoodGradeInfo food={food} />
+
+        <div className="mt-1 flex gap-2">
           <Select value={servingKey} onValueChange={handleServing}>
             <SelectTrigger className="min-h-[44px] w-full flex-1" aria-label={dict.diary.serving}>
               <SelectValue />
@@ -278,6 +281,7 @@ function FoodRow({
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
+            <FoodGradeBadge food={food} />
             <span className="truncate text-sm font-medium">{foodDisplayName(food, locale)}</span>
             {food.source === "OFF" && (
               <Badge

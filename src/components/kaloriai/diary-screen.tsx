@@ -8,6 +8,7 @@ import { enUS, tr as dfTr } from "date-fns/locale";
 import {
   AlertTriangle,
   Apple,
+  BookOpen,
   BookmarkPlus,
   CalendarDays,
   CalendarRange,
@@ -75,6 +76,8 @@ import { PlannerDialog } from "@/components/kaloriai/planner-dialog";
 import { RecipeDialog } from "@/components/kaloriai/recipe-dialog";
 import { WeeklyPlannerDialog } from "@/components/kaloriai/weekly-planner-dialog";
 import { MicronutrientsCard } from "@/components/kaloriai/micros-card";
+import { PlantsCard } from "@/components/kaloriai/plants-card";
+import { RecipeLibraryDialog } from "@/components/kaloriai/recipe-library-dialog";
 import { CalendarDialog } from "@/components/kaloriai/calendar-dialog";
 
 /** Local YYYY-MM-DD */
@@ -416,6 +419,7 @@ export function DiaryScreen() {
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [weekPlannerOpen, setWeekPlannerOpen] = useState(false);
   const [recipesOpen, setRecipesOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [copyDayOpen, setCopyDayOpen] = useState(false);
   const [copyMeal, setCopyMeal] = useState<MealType | null>(null);
   const [saveTplLog, setSaveTplLog] = useState<MealLog | null>(null);
@@ -673,6 +677,9 @@ export function DiaryScreen() {
       {/* ---------- Micronutrients ---------- */}
       <MicronutrientsCard totals={totals} targets={targets} index={1} />
 
+      {/* ---------- Fruit & veg ---------- */}
+      <PlantsCard grams={data.plantGrams ?? 0} />
+
       {/* ---------- Water ---------- */}
       <motion.section
         initial={{ opacity: 0, y: 8 }}
@@ -748,7 +755,18 @@ export function DiaryScreen() {
       </motion.section>
 
       {/* ---------- Planner + Recipes entries ---------- */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Button
+          variant="outline"
+          className="h-12 justify-between border-primary/40 bg-primary/5 px-4 transition-all hover:shadow-sm active:scale-[0.98]"
+          onClick={() => setLibraryOpen(true)}
+        >
+          <span className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-primary" aria-hidden />
+            {dict.recipeLibrary.title}
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+        </Button>
         <Button
           variant="outline"
           className="h-12 justify-between px-4 transition-all hover:shadow-sm active:scale-[0.98]"
@@ -1106,6 +1124,7 @@ export function DiaryScreen() {
       <PlannerDialog open={plannerOpen} onClose={() => setPlannerOpen(false)} />
       <WeeklyPlannerDialog open={weekPlannerOpen} onClose={() => setWeekPlannerOpen(false)} />
       <RecipeDialog open={recipesOpen} onClose={() => setRecipesOpen(false)} date={date} mealType={sheetMeal ?? "snacks"} />
+      <RecipeLibraryDialog open={libraryOpen} onClose={() => setLibraryOpen(false)} date={date} remainingKcal={remaining} />
       <CalendarDialog open={calOpen} onOpenChange={setCalOpen} selectedDate={date} onPick={(d) => setDate(d)} />
     </div>
   );

@@ -15,6 +15,10 @@ Fotoğraf çek, kalorini bil. Yemek fotoğrafını AI analiz eder, kullanıcı d
 | ✍️ **Metin girişi** | "2 yumurta ve 1 dilim ekmek yedim" → LLM ayrıştırma → aynı düzenleme ekranı |
 | 📔 **Yemek defteri** | Öğün grupları, tarih gezinme, porsiyon düzenleme (makrolar orantılı ölçeklenir), öğün/gün kopyalama, şablonlar, hızlı ekleme (sadece kalori), mikro besinler |
 | 🥦 **Mikro besinler** | Cronometer tarzı günlük panel: **lif (hedef, 14g/1000kcal)**, **şeker + doymuş yağ (≤%10 enerji)** ve **sodyum (≤2300 mg)** — sınırlar hedef kaloriden türetilir, aşım durumunda amber/kırmızı uyarı; tüm giriş yollarından (arama, barkod, tarif, kopya, şablon) otomatik taşınır |
+| **Tarif kitaplığı** | 27 hazır tarif (`src/lib/recipe-library.ts`); besin değeri, diyet ve alerjen malzemeden hesaplanır, profildeki diyet/alerjene uymayanlar gizlenir. Adım adım pişirme ekranı, zamanlayıcı, alışveriş listesi, tek dokunuşla deftere ekleme |
+| **Besin notu** | Yiyecek aramasında A–E notu ve nedenleri (`src/lib/food-score.ts`, uygulamanın kendi ölçeği) |
+| **Meyve-sebze ve haftalık bütçe** | Günde 5 porsiyon takibi; Pazartesi–Pazar kalori dengesi, öneri hedefin ±%10'unu ve güvenli alt sınırı aşmaz |
+| **Nereden geliyor?** | Kalori, protein, lif, şeker, sodyum ve doymuş yağa en çok katkı yapan yiyecekler |
 | 🔍 **Gıda veritabanı** | 101 Türk yemeği (seed, doğrulanmış), Open Food Facts **canlı API** (arama + barkod), özel gıda oluşturma, favoriler, sık yenilenler öğrenmesi |
 | 📷 **Barkod** | Manuel giriş + `BarcodeDetector` API kamera okutma (destekleyen tarayıcılarda) |
 | 💧 **Su takibi** | Kiloya göre hedef (35 ml/kg), bardak ekleme, hazır porsiyonlar (200/330/500 ml) + özel miktar, optimistik UI |

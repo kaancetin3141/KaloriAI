@@ -94,6 +94,8 @@ export interface DiaryResponse {
   date: string;
   logs: MealLog[];
   totals: { kcal: number; protein: number; carbs: number; fat: number; fiber: number; sugar: number; sodium: number; satFat: number };
+  /** Yaklaşık meyve-sebze gramı */
+  plantGrams: number;
   targets: Targets | null;
   burned: number;
   addedBurned: number;
@@ -159,7 +161,7 @@ export interface Measurement {
 }
 
 export interface ProgressSummary {
-  byDate: { date: string; kcal: number; protein: number; carbs: number; fat: number; fiber: number; burned: number; waterMl: number }[];
+  byDate: { date: string; kcal: number; protein: number; carbs: number; fat: number; fiber: number; burned: number; addedBurned: number; waterMl: number }[];
   targets: Targets | null;
   summary: {
     loggedDays: number;

@@ -56,6 +56,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, ApiError } from "@/lib/api";
 import { runAiJob } from "@/lib/ai-client";
+import { ContributorsCard } from "@/components/kaloriai/contributors-card";
 import { MacroDonutCard } from "@/components/kaloriai/macro-donut-card";
 import { movingAverage, waterTargetMl } from "@/lib/calculations";
 import { kgToLb, lbToKg, CM_PER_IN } from "@/lib/units";
@@ -643,6 +644,9 @@ export function ProgressScreen() {
 
           {/* Makro kalori payı donut — ortalama dağılım */}
           <MacroDonutCard summary={summary} />
+
+          {/* Hangi yiyecek ne kadar katkı yapıyor? */}
+          <ContributorsCard days={days} />
         </>
       )}
 

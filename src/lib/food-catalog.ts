@@ -27,7 +27,9 @@ export interface SeedFood {
     | "drink"
     | "vegetable"
     | "nut"
-    | "general";
+    | "general"
+    /** Çiğ / tek başına yenmeyen malzeme: tarif ve arama için; öneri motorları atlar. */
+    | "ingredient";
   kcal100: number;
   protein100: number;
   carb100: number;
@@ -284,6 +286,27 @@ export const SEED_FOODS: SeedFood[] = [
   { name: "Muffin", nameEn: "Muffin", category: "snack", kcal100: 377, protein100: 5, carb100: 51, fat100: 17, fiber100: 1.2, sugar100: 28, sodium100: 330, satFat100: 3.5, servings: [{ label: "1 adet", grams: 80 }] },
   { name: "Sushi", nameEn: "Sushi rolls", category: "general", kcal100: 150, protein100: 5.5, carb100: 28, fat100: 1.8, fiber100: 1, sugar100: 4.5, sodium100: 400, satFat100: 0.4, servings: [{ label: "1 porsiyon", grams: 200 }, { label: "1 adet", grams: 28 }] },
   { name: "Kahvaltılık Gevrek", nameEn: "Breakfast cereal (dry)", category: "grain", kcal100: 375, protein100: 7.5, carb100: 84, fat100: 2.5, fiber100: 5, sugar100: 18, sodium100: 500, satFat100: 0.6, servings: [{ label: "1 kase", grams: 40 }] },
+
+  // ─── Tarif malzemeleri ─────────────────────────────────────────────────────
+  { name: "Kırmızı Mercimek (kuru)", nameEn: "Red lentils (dry)", category: "ingredient", kcal100: 358, protein100: 23.9, carb100: 63.1, fat100: 2.2, fiber100: 10.7, sugar100: 2, sodium100: 7, satFat100: 0.4, servings: [{ label: "1 su bardağı", grams: 190 }] },
+  { name: "Bulgur (çiğ)", nameEn: "Bulgur (dry)", category: "ingredient", kcal100: 342, protein100: 12.3, carb100: 75.9, fat100: 1.3, fiber100: 12.5, sugar100: 0.4, sodium100: 17, satFat100: 0.2, servings: [{ label: "1 su bardağı", grams: 180 }] },
+  { name: "Makarna (çiğ)", nameEn: "Pasta (dry)", category: "ingredient", kcal100: 371, protein100: 13, carb100: 74.7, fat100: 1.5, fiber100: 3.2, sugar100: 2.7, sodium100: 6, satFat100: 0.3, servings: [{ label: "1 porsiyon", grams: 80 }] },
+  { name: "Un", nameEn: "Wheat flour", category: "ingredient", kcal100: 364, protein100: 10.3, carb100: 76.3, fat100: 1, fiber100: 2.7, sugar100: 0.3, sodium100: 2, satFat100: 0.2, servings: [{ label: "1 yemek kaşığı", grams: 10 }] },
+  { name: "Domates Salçası", nameEn: "Tomato paste", category: "ingredient", kcal100: 82, protein100: 4.3, carb100: 18.9, fat100: 0.5, fiber100: 4.1, sugar100: 12.2, sodium100: 790, satFat100: 0.1, servings: [{ label: "1 yemek kaşığı", grams: 20 }] },
+  { name: "Tuz", nameEn: "Salt", category: "ingredient", kcal100: 0, protein100: 0, carb100: 0, fat100: 0, fiber100: 0, sugar100: 0, sodium100: 38758, satFat100: 0, servings: [{ label: "1 çay kaşığı", grams: 5 }] },
+  { name: "Sarımsak", nameEn: "Garlic", category: "ingredient", kcal100: 149, protein100: 6.4, carb100: 33.1, fat100: 0.5, fiber100: 2.1, sugar100: 1, sodium100: 17, satFat100: 0.1, servings: [{ label: "1 diş", grams: 4 }] },
+  { name: "Maydanoz", nameEn: "Parsley", category: "ingredient", kcal100: 36, protein100: 3, carb100: 6.3, fat100: 0.8, fiber100: 3.3, sugar100: 0.9, sodium100: 56, satFat100: 0.1, servings: [{ label: "1 yemek kaşığı (kıyılmış)", grams: 4 }] },
+  { name: "Chia Tohumu", nameEn: "Chia seeds", category: "ingredient", kcal100: 486, protein100: 16.5, carb100: 42.1, fat100: 30.7, fiber100: 34.4, sugar100: 0, sodium100: 16, satFat100: 3.3, servings: [{ label: "1 yemek kaşığı", grams: 12 }] },
+  { name: "Tavuk Göğsü (çiğ)", nameEn: "Chicken breast (raw)", category: "ingredient", kcal100: 120, protein100: 22.5, carb100: 0, fat100: 2.6, fiber100: 0, sugar100: 0, sodium100: 45, satFat100: 0.6, servings: [{ label: "1 parça", grams: 150 }] },
+  { name: "Somon (çiğ)", nameEn: "Salmon fillet (raw)", category: "ingredient", kcal100: 208, protein100: 20.4, carb100: 0, fat100: 13.4, fiber100: 0, sugar100: 0, sodium100: 59, satFat100: 3.1, servings: [{ label: "1 dilim", grams: 150 }] },
+  { name: "Patates (çiğ)", nameEn: "Potato (raw)", category: "ingredient", kcal100: 77, protein100: 2, carb100: 17.5, fat100: 0.1, fiber100: 2.1, sugar100: 0.8, sodium100: 6, satFat100: 0, servings: [{ label: "1 adet (orta)", grams: 150 }] },
+  { name: "Kinoa (pişmiş)", nameEn: "Quinoa (cooked)", category: "grain", kcal100: 120, protein100: 4.4, carb100: 21.3, fat100: 1.9, fiber100: 2.8, sugar100: 0.9, sodium100: 7, satFat100: 0.2, servings: [{ label: "1 porsiyon", grams: 150 }] },
+  { name: "Haşlanmış Barbunya", nameEn: "Cooked borlotti beans", category: "general", kcal100: 127, protein100: 8.7, carb100: 22.8, fat100: 0.5, fiber100: 6.4, sugar100: 0.3, sodium100: 1, satFat100: 0.1, servings: [{ label: "1 porsiyon", grams: 200 }] },
+  { name: "Ispanak", nameEn: "Spinach (raw)", category: "vegetable", kcal100: 23, protein100: 2.9, carb100: 3.6, fat100: 0.4, fiber100: 2.2, sugar100: 0.4, sodium100: 79, satFat100: 0.1, servings: [{ label: "1 porsiyon", grams: 150 }] },
+  { name: "Marul", nameEn: "Lettuce", category: "vegetable", kcal100: 15, protein100: 1.4, carb100: 2.9, fat100: 0.2, fiber100: 1.3, sugar100: 0.8, sodium100: 28, satFat100: 0, servings: [{ label: "1 kase", grams: 60 }] },
+  { name: "Kırmızı Biber", nameEn: "Red pepper", category: "vegetable", kcal100: 31, protein100: 1, carb100: 6, fat100: 0.3, fiber100: 2.1, sugar100: 4.2, sodium100: 4, satFat100: 0, servings: [{ label: "1 adet (orta)", grams: 120 }] },
+  { name: "Pırasa", nameEn: "Leek (raw)", category: "vegetable", kcal100: 61, protein100: 1.5, carb100: 14.2, fat100: 0.3, fiber100: 1.8, sugar100: 3.9, sodium100: 20, satFat100: 0, servings: [{ label: "1 adet", grams: 90 }] },
+  { name: "Taze Fasulye", nameEn: "Green beans (raw)", category: "vegetable", kcal100: 31, protein100: 1.8, carb100: 7, fat100: 0.2, fiber100: 2.7, sugar100: 3.3, sodium100: 6, satFat100: 0, servings: [{ label: "1 porsiyon", grams: 150 }] },
 ];
 
 /**

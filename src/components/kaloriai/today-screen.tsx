@@ -68,6 +68,7 @@ import {
 
 /** Uygulama saat diliminde "bugün" — sunucu gruplamasıyla aynı gün (TZ tutarlı). */
 import { appToday, appDaysAgoStr } from "@/lib/tz";
+import { WeekBudgetCard } from "@/components/kaloriai/week-budget-card";
 import { GapsCard } from "@/components/kaloriai/gaps-card";
 import { ProteinNudgeCard } from "@/components/kaloriai/protein-nudge-card";
 import { ZenScoreCard } from "@/components/kaloriai/zen-score-card";
@@ -625,6 +626,17 @@ export function TodayScreen() {
           </div>
         </Card>
       </motion.div>
+
+      {/* Haftalık bütçe: bir günün fazlası haftayı bozmaz */}
+      {summaryQ.data && (
+        <WeekBudgetCard
+          today={date}
+          target={targets?.calories ?? 0}
+          todayKcal={consumed}
+          byDate={summaryQ.data.byDate}
+          profile={d.profile}
+        />
+      )}
 
       {/* Antrenman sonrası protein hatırlatması — bugün antrenmanı olan ve hedefe ulaşmamışsa */}
       <ProteinNudgeCard
