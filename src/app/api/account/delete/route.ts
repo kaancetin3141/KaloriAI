@@ -7,9 +7,10 @@ import path from "path";
 export async function DELETE() {
   try {
     const user = await requireUser();
-    // remove uploaded files
-    const uploadDir = path.join(process.cwd(), "upload", "ai", user.id);
-    await fs.rm(uploadDir, { recursive: true, force: true }).catch(() => {});
+    // remove uploaded files; if this fails the account stays, so the user can retry
+    for (const scope of ["ai", "progress"]) {
+      await fs.rm(path.join(process.cwd(), "upload", scope, user.id), { recursive: true, force: true });
+    }
     await destroySession();
     // cascade deletes all related rows
     await db.user.delete({ where: { id: user.id } });
