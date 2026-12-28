@@ -71,6 +71,9 @@ self.addEventListener("fetch", (event) => {
   // Static, content-hashed assets: cache-first
   const isStatic =
     url.pathname.startsWith("/_next/static/") ||
+    // Yerli görü motoru: dosya adları sürümlü, bir kez inmesi yeter
+    url.pathname.startsWith("/models/") ||
+    url.pathname.startsWith("/ort/") ||
     url.pathname.startsWith("/icon") ||
     url.pathname === "/manifest.webmanifest" ||
     url.pathname === "/icon.svg" ||
@@ -81,11 +84,14 @@ self.addEventListener("fetch", (event) => {
         (cached) =>
           cached ||
           fetch(req).then((res) => {
-            const copy = res.clone();
-            caches
-              .open(CACHE)
-              .then((c) => c.put(req, copy))
-              .catch(() => {});
+            // Hata yanıtını saklama: önbellekte kalırsa dosya bir daha hiç yüklenmez
+            if (res.ok) {
+              const copy = res.clone();
+              caches
+                .open(CACHE)
+                .then((c) => c.put(req, copy))
+                .catch(() => {});
+            }
             return res;
           })
       )

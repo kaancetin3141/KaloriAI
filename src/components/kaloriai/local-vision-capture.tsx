@@ -3,24 +3,22 @@
 /**
  * KaloriAI — Yerli Görü Yakalama (API'siz fotoğraf → kalori).
  *
- * Fotoğraf TARAYICUDA analiz edilir (src/lib/vision/features.ts): segmentasyon,
- * renk kümeleri, kenar dokusu. Sunucuya yalnızca ~1.5 KB'lık sayısal parmak
- * izi gider; eşleştirme imza veritabanı + öğrenilmiş parmak izleriyle yapılır.
- * Aday seçilince teyit ucu motoru "öğretir" ve sonuç, mevcut AiResultEditor
- * üzerinden deftere kaydedilir.
+ * Fotoğraf TARAYICIDA tanınır (src/lib/vision/engine.ts); sunucuya yalnızca
+ * aday adları ve sayısal özet gider. Kullanıcı tabaktaki yemekleri işaretler,
+ * porsiyonu seçer ve sonuç AiResultEditor üzerinden deftere kaydedilir.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   Camera,
   Check,
-  Cpu,
   ImagePlus,
   Loader2,
   RotateCcw,
   ScanFace,
+  Search,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -28,9 +26,11 @@ import {
 import { api } from "@/lib/api";
 import { useAppStore } from "@/stores/app-store";
 import { DEFAULT_MEAL_TYPES } from "@/lib/calculations";
-import { extractFeatures, type FoodFeatures } from "@/lib/vision/features";
+import { loadEngine, recognize } from "@/lib/vision/engine";
+import { PORTION_SIZES, type PortionSize, type Prediction } from "@/lib/vision/predict";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -62,49 +62,70 @@ interface VisionItem {
   sugar: number;
   sodium: number;
   satFat: number;
-  confidence: number;
-  alternatives: string[];
-  share: number;
-  vessel: string;
+  /** Katalogdan elle seçilende yok */
+  confidence?: number;
 }
 
 interface VisionResponse {
   items: VisionItem[];
-  overallConfidence: number;
   lowConfidence: boolean;
-  plateFound: boolean;
-  plateFillRatio: number;
-  learnedCount: number;
   notFood: boolean;
-  notes: string[];
+}
+
+interface CatalogFood {
+  id: string;
+  name: string;
+  nameEn: string | null;
+  source: string;
+  kcal100: number;
+  protein100: number;
+  carb100: number;
+  fat100: number;
+  fiber100: number;
+  sugar100: number;
+  sodium100: number;
+  satFat100: number;
+  servings: { grams: number }[];
 }
 
 const fmtDate = (d: Date = new Date()) => d.toLocaleDateString("en-CA");
-const MAX_EDGE = 192; // analiz çözünürlüğü — yeterli, anında hesaplanır
+const r1 = (x: number) => Math.round(x * 10) / 10;
 
-/** Blob → küçük canvas → RGBA → parmak izi (tamamen tarayıcıda). */
-async function blobToFeatures(blob: Blob): Promise<FoodFeatures | null> {
-  let bmp: ImageBitmap | null = null;
-  try {
-    bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
-  } catch {
-    return null;
-  }
-  const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
-  const w = Math.max(24, Math.round(bmp.width * scale));
-  const h = Math.max(24, Math.round(bmp.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
-    bmp.close();
-    return null;
-  }
-  ctx.drawImage(bmp, 0, 0, w, h);
-  const img = ctx.getImageData(0, 0, w, h);
-  bmp.close();
-  return extractFeatures({ width: w, height: h, data: img.data });
+/** Besin değerlerini k katına ölçekler (porsiyon boyu) */
+function scaleItem(it: VisionItem, k: number): VisionItem {
+  return {
+    ...it,
+    grams: Math.round(it.grams * k),
+    kcal: Math.round(it.kcal * k),
+    protein: r1(it.protein * k),
+    carbs: r1(it.carbs * k),
+    fat: r1(it.fat * k),
+    fiber: r1(it.fiber * k),
+    sugar: r1(it.sugar * k),
+    sodium: Math.round(it.sodium * k),
+    satFat: r1(it.satFat * k),
+  };
+}
+
+function fromCatalog(f: CatalogFood, locale: string): VisionItem {
+  return scaleItem(
+    {
+      foodId: f.id,
+      name: locale === "en" && f.nameEn ? f.nameEn : f.name,
+      nameEn: f.nameEn,
+      emoji: "🍽️",
+      grams: 100,
+      kcal: f.kcal100,
+      protein: f.protein100,
+      carbs: f.carb100,
+      fat: f.fat100,
+      fiber: f.fiber100,
+      sugar: f.sugar100,
+      sodium: f.sodium100,
+      satFat: f.satFat100,
+    },
+    (f.servings[0]?.grams ?? 100) / 100
+  );
 }
 
 export function LocalVisionCapture({
@@ -133,7 +154,11 @@ export function LocalVisionCapture({
       : "breakfast"
   );
   const [result, setResult] = useState<VisionResponse | null>(null);
-  const [features, setFeatures] = useState<FoodFeatures | null>(null);
+  const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [added, setAdded] = useState<VisionItem[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [portion, setPortion] = useState<PortionSize>("normal");
+  const [query, setQuery] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorResult, setEditorResult] = useState<AiEditorResult | null>(null);
 
@@ -156,6 +181,11 @@ export function LocalVisionCapture({
     },
     [stopCamera]
   );
+
+  // Ekran açılınca motoru önden indir; hata olursa analizde yeniden denenir
+  useEffect(() => {
+    if (open) loadEngine().catch(() => undefined);
+  }, [open]);
 
   useEffect(() => {
     if (!open || blob) return;
@@ -184,7 +214,11 @@ export function LocalVisionCapture({
     setPreview(null);
     setBlob(null);
     setResult(null);
-    setFeatures(null);
+    setPrediction(null);
+    setAdded([]);
+    setSelected([]);
+    setPortion("normal");
+    setQuery("");
   }, [setPreview]);
 
   const applyBlob = useCallback(
@@ -226,58 +260,70 @@ export function LocalVisionCapture({
     e.target.value = "";
   };
 
-  // ── Analiz: parmak izi çıkar → sunucuda eşleştir ──
+  // ── Analiz: cihazda tanı → sunucuda kaloriye çevir ──
   const analyze = useMutation({
     mutationFn: async () => {
       if (!blob) throw new Error("no image");
-      const f = await blobToFeatures(blob);
-      if (!f) throw new Error("decode");
-      setFeatures(f);
+      const p = await recognize(blob);
+      setPrediction(p);
       return api<VisionResponse>("/api/vision/analyze-local", {
-        body: { features: f, locale },
+        body: { prediction: p, locale },
       });
     },
-    onSuccess: (res) => setResult(res),
+    onSuccess: (res) => {
+      setResult(res);
+      // Emin değilse önden seçme: yanlış yemek fark edilmeden kaydedilmesin
+      setSelected(res.items.length > 0 && !res.lowConfidence ? [res.items[0].foodId] : []);
+    },
     onError: () => toast({ title: dict.ai.failed, variant: "destructive" }),
   });
 
-  // ── Aday seçimi: teyit (öğren) + editöre aktar ──
-  const pickItem = useCallback(
-    async (item: VisionItem) => {
-      if (!features) return;
-      // Fire-and-forget teyit: motor aynı yemeği bir daha kolay tanır
-      api("/api/vision/confirm", { body: { features, foodId: item.foodId } })
-        .then(() => toast({ title: dict.vision.savedLearn }))
-        .catch(() => undefined);
+  // ── Listede yoksa katalogdan seçme ──
+  const q = query.trim();
+  const search = useQuery({
+    queryKey: ["vision-food-search", q],
+    queryFn: () =>
+      api<{ foods: CatalogFood[] }>(`/api/foods/search?q=${encodeURIComponent(q)}&limit=6`),
+    enabled: open && q.length >= 2,
+    staleTime: 60_000,
+  });
 
-      setEditorResult({
-        items: [
-          {
-            name: item.name,
-            nameEn: item.nameEn,
-            grams: item.grams,
-            kcal: item.kcal,
-            protein: item.protein,
-            carbs: item.carbs,
-            fat: item.fat,
-            fiber: item.fiber,
-            sugar: item.sugar,
-            sodium: item.sodium,
-            satFat: item.satFat,
-            confidence: item.confidence,
-            alternatives: item.alternatives,
-          },
-        ],
-        overallConfidence: item.confidence,
-        clarifyingQuestion: null,
-      });
-      setEditorOpen(true);
-      onClose();
-    },
-    [features, dict, toast, onClose]
-  );
+  const choices = [...added, ...(result?.items ?? [])];
+  const factor = PORTION_SIZES[portion];
 
-  const fillPct = result ? Math.round(result.plateFillRatio * 100) : 0;
+  const toggle = (id: string) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const addFromCatalog = (f: CatalogFood) => {
+    if (!choices.some((c) => c.foodId === f.id)) setAdded((a) => [fromCatalog(f, locale), ...a]);
+    setSelected((s) => (s.includes(f.id) ? s : [...s, f.id]));
+    setQuery("");
+  };
+
+  // ── Seçilenleri düzenleyiciye aktar + tahmin yanlışsa düzeltmeyi öğret ──
+  const confirmSelection = () => {
+    const picked = choices.filter((c) => selected.includes(c.foodId));
+    if (picked.length === 0) return;
+    // Özet fotoğrafın tamamına aittir; birden çok yemek seçildiyse hiçbirini tek başına anlatmaz
+    const corrected = picked.length === 1 && picked[0].foodId !== result?.items[0]?.foodId;
+    if (prediction && corrected && !picked[0].foodId.startsWith("off_")) {
+      api("/api/vision/confirm", {
+        body: { embedding: prediction.embedding, foodId: picked[0].foodId },
+      }).catch(() => undefined);
+    }
+    setEditorResult({
+      items: picked.map((p) => {
+        const s = scaleItem(p, factor);
+        return { ...s, confidence: p.confidence ?? 1, alternatives: [] };
+      }),
+      overallConfidence: Math.min(...picked.map((p) => p.confidence ?? 1)),
+      clarifyingQuestion: null,
+    });
+    setEditorOpen(true);
+    onClose();
+    retake();
+  };
+
   const phase: "capture" | "preview" | "results" =
     !blob ? "capture" : result ? "results" : "preview";
 
@@ -373,19 +419,6 @@ export function LocalVisionCapture({
                     </div>
                   </div>
                 )}
-                {phase === "results" && result && (
-                  <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
-                    {result.plateFound ? (
-                      <span className="rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur">
-                        {dict.vision.plateFound} · {dict.vision.fillRatio.replace("{pct}", String(fillPct))}
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-600 backdrop-blur dark:text-amber-400">
-                        {dict.vision.noPlate}
-                      </span>
-                    )}
-                  </div>
-                )}
               </div>
 
               {/* Sonuçlar */}
@@ -396,86 +429,131 @@ export function LocalVisionCapture({
                       {dict.vision.notFood}
                     </p>
                   )}
-                  {!result.notFood && result.items.length === 0 && (
-                    <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+                  {!result.notFood && result.lowConfidence && (
+                    <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-400">
                       {dict.vision.lowConfidence}
                     </p>
                   )}
-                  {result.items.length > 0 && (
+                  {choices.length > 0 && (
                     <>
-                      {result.lowConfidence && (
-                        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-400">
-                          {dict.vision.lowConfidence}
-                        </p>
-                      )}
-                      {result.notes.includes("multi_component") && (
-                        <p className="flex items-center gap-1.5 rounded-lg bg-muted/70 p-2.5 text-[11px] text-muted-foreground">
-                          <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                          {dict.vision.multi}
-                        </p>
-                      )}
+                      <p className="text-xs text-muted-foreground">{dict.vision.pickHint}</p>
                       <ul className="space-y-2" aria-label={dict.vision.results}>
-                        {result.items.map((item, idx) => (
-                          <motion.li
-                            key={item.foodId}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.06 }}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => pickItem(item)}
-                              className="group flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card/60 p-3 text-left transition-all hover:border-primary/40 hover:bg-card active:scale-[0.99]"
+                        {choices.map((base, idx) => {
+                          const item = scaleItem(base, factor);
+                          const on = selected.includes(item.foodId);
+                          return (
+                            <motion.li
+                              key={item.foodId}
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: idx * 0.04 }}
                             >
-                              <span
-                                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-muted text-2xl"
-                                aria-hidden
+                              <button
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => toggle(item.foodId)}
+                                className={cn(
+                                  "flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition-all active:scale-[0.99]",
+                                  on
+                                    ? "border-primary bg-primary/5"
+                                    : "border-border/70 bg-card/60 hover:border-primary/40"
+                                )}
                               >
-                                {item.emoji}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-1.5">
-                                  <span className="truncate text-sm font-semibold text-foreground">
-                                    {item.name}
-                                  </span>
-                                  {item.share < 1 && (
-                                    <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">
-                                      {dict.vision.multiHint} %{Math.round(item.share * 100)}
+                                <span
+                                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-xl"
+                                  aria-hidden
+                                >
+                                  {item.emoji}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-baseline gap-2">
+                                    <span className="truncate text-sm font-semibold text-foreground">
+                                      {item.name}
                                     </span>
+                                    {item.confidence !== undefined && (
+                                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                                        %{Math.round(item.confidence * 100)}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                                    ~{item.grams} g · {item.kcal} kcal · P {item.protein} / K {item.carbs} / Y {item.fat}
+                                  </span>
+                                </span>
+                                <span
+                                  className={cn(
+                                    "grid h-7 w-7 shrink-0 place-items-center rounded-full border",
+                                    on
+                                      ? "border-primary bg-primary text-primary-foreground"
+                                      : "border-border text-transparent"
                                   )}
+                                >
+                                  <Check className="h-4 w-4" aria-hidden />
                                 </span>
-                                <span className="mt-0.5 block text-xs text-muted-foreground">
-                                  ~{item.grams} g · {item.kcal} kcal · P {item.protein} / K {item.carbs} / Y {item.fat}
-                                </span>
-                                <span className="mt-1.5 flex items-center gap-2">
-                                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                                    <motion.span
-                                      initial={{ width: 0 }}
-                                      animate={{ width: `${Math.round(item.confidence * 100)}%` }}
-                                      transition={{ duration: 0.5, delay: 0.1 + idx * 0.06 }}
-                                      className={cn(
-                                        "block h-full rounded-full",
-                                        item.confidence >= 0.7
-                                          ? "bg-emerald-500"
-                                          : item.confidence >= 0.45
-                                            ? "bg-amber-500"
-                                            : "bg-destructive/70"
-                                      )}
-                                    />
-                                  </span>
-                                  <span className="text-[10px] font-medium text-muted-foreground">
-                                    {dict.vision.confidence} %{Math.round(item.confidence * 100)}
-                                  </span>
-                                </span>
-                              </span>
-                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                                <Check className="h-4 w-4" aria-hidden />
-                              </span>
-                            </button>
-                          </motion.li>
-                        ))}
+                              </button>
+                            </motion.li>
+                          );
+                        })}
                       </ul>
                     </>
+                  )}
+
+                  {/* Listede yok mu? → katalogda ara */}
+                  <div className="space-y-1.5">
+                    <div className="relative">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden
+                      />
+                      <Input
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={dict.vision.manualPick}
+                        aria-label={dict.vision.manualPick}
+                        className="min-h-[44px] pl-9"
+                      />
+                    </div>
+                    {q.length >= 2 && (search.data?.foods.length ?? 0) > 0 && (
+                      <ul className="overflow-hidden rounded-xl border">
+                        {search.data?.foods.map((f) => (
+                          <li key={f.id} className="border-b last:border-b-0">
+                            <button
+                              type="button"
+                              onClick={() => addFromCatalog(f)}
+                              className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 text-left text-sm hover:bg-muted/60"
+                            >
+                              <span className="truncate">
+                                {locale === "en" && f.nameEn ? f.nameEn : f.name}
+                              </span>
+                              <span className="shrink-0 text-xs text-muted-foreground">
+                                {f.kcal100} kcal / 100 g
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* Porsiyon: fotoğraftan gram ölçülemez, kullanıcı söyler */}
+                  {choices.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs text-muted-foreground">{dict.vision.portionHint}</p>
+                      <div className="grid grid-cols-3 gap-2" role="group" aria-label={dict.vision.portionHint}>
+                        {(Object.keys(PORTION_SIZES) as PortionSize[]).map((s) => (
+                          <Button
+                            key={s}
+                            type="button"
+                            variant={portion === s ? "default" : "outline"}
+                            aria-pressed={portion === s}
+                            onClick={() => setPortion(s)}
+                            className="min-h-[44px]"
+                          >
+                            {dict.vision.portions[s]}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
                   )}
 
                   {/* Öğün + yeniden çek */}
@@ -506,10 +584,24 @@ export function LocalVisionCapture({
                     </Button>
                   </div>
 
-                  {result.learnedCount > 0 && (
-                    <p className="text-center text-[10px] text-muted-foreground">
-                      {dict.vision.learnedNote.replace("{n}", String(result.learnedCount))}
-                    </p>
+                  {choices.length > 0 && (
+                    <Button
+                      onClick={confirmSelection}
+                      disabled={selected.length === 0}
+                      className="min-h-[44px] w-full gap-2"
+                    >
+                      <Check className="h-4 w-4" aria-hidden />
+                      {selected.length > 0
+                        ? dict.vision.addSelected.replace(
+                            "{kcal}",
+                            String(
+                              choices
+                                .filter((c) => selected.includes(c.foodId))
+                                .reduce((a, c) => a + Math.round(c.kcal * factor), 0)
+                            )
+                          )
+                        : dict.vision.selectFirst}
+                    </Button>
                   )}
                 </div>
               )}
