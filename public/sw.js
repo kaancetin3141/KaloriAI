@@ -105,6 +105,9 @@ self.addEventListener("push", (event) => {
   const options = {
     body: data.body || "",
     tag: data.tag || "kaloriai",
+    // Aynı etiketli eski bildirim (ör. dünkü öğle hatırlatması) hâlâ duruyorsa
+    // yenisi onun yerine sessizce geçmesin, yeniden uyarsın
+    renotify: true,
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     data: { url: data.url || "/" },

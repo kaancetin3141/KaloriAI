@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { sendPushToUser, getVapidPublicKey } from "@/lib/push";
+import { isQuietMinute, minuteOfTime } from "@/lib/quiet-hours";
 
 /**
  * Server-side reminder scheduler.
@@ -21,9 +22,8 @@ const GRACE_MIN = 3;
  * Quiet hours 22:00–08:00 in APP_TZ (Europe/Istanbul — product default locale is
  * Turkish). Push notifications are never sent inside this night window; reminders
  * due during it are skipped for that day (same policy as the client-side notifier).
+ * The rule itself lives in quiet-hours.ts.
  */
-const QUIET_START_MIN = 22 * 60;
-const QUIET_END_MIN = 8 * 60;
 
 interface TzNow {
   date: string; // YYYY-MM-DD
@@ -46,15 +46,6 @@ function tzNow(): TzNow {
   const date = `${parts.year}-${parts.month}-${parts.day}`;
   const hhmm = `${hour}:${parts.minute}`;
   return { date, hhmm, minuteOfDay: Number(hour) * 60 + Number(parts.minute) };
-}
-
-function reminderMinute(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
-
-function isQuietHours(n: TzNow): boolean {
-  return n.minuteOfDay >= QUIET_START_MIN || n.minuteOfDay < QUIET_END_MIN;
 }
 
 interface ReminderMeta {
@@ -110,12 +101,22 @@ export interface ScanResult {
 /**
  * Scan all enabled reminders that belong to users with at least one push
  * endpoint; send and mark those due within the grace window (deduped per day).
+ *
+ * A scan that is still running is shared, not repeated: a second one (next tick or
+ * /api/push/cron) would not see lastSentDate yet and would notify the user twice.
  */
-export async function runReminderScan(): Promise<ScanResult> {
+export function runReminderScan(): Promise<ScanResult> {
+  globalThis.__kaloriaiScan ??= scanReminders().finally(() => {
+    globalThis.__kaloriaiScan = undefined;
+  });
+  return globalThis.__kaloriaiScan;
+}
+
+async function scanReminders(): Promise<ScanResult> {
   const now = tzNow();
   // Quiet hours (22:00–08:00 APP_TZ): skip the whole scan — nothing is due-safe
   // to send at night, and lastSentDate stays untouched so nothing is lost.
-  if (isQuietHours(now)) {
+  if (isQuietMinute(now.minuteOfDay)) {
     return { tz: APP_TZ, now: now.hhmm, date: now.date, checked: 0, sent: 0, marked: 0, pruned: 0 };
   }
   const reminders = await db.reminder.findMany({
@@ -136,7 +137,7 @@ export async function runReminderScan(): Promise<ScanResult> {
 
   for (const r of reminders) {
     if (r.lastSentDate === now.date) continue;
-    const min = reminderMinute(r.time);
+    const min = minuteOfTime(r.time);
     const delta = now.minuteOfDay - min;
     // due = within [now-GRACE, now]; a small negative delta tolerates clock jitter
     if (delta < 0 || delta > GRACE_MIN) continue;
@@ -164,25 +165,22 @@ const INTERVAL_MS = 60_000;
 
 declare global {
   var __kaloriaiScheduler: { timer: ReturnType<typeof setInterval>; lastScan?: ScanResult } | undefined;
+  var __kaloriaiScan: Promise<ScanResult> | undefined;
 }
 
 /** Start the in-process scan loop exactly once (idempotent across HMR) */
 export function startScheduler(): void {
   if (globalThis.__kaloriaiScheduler) return;
-  const timer = setInterval(() => {
+  const scan = () =>
     void runReminderScan()
       .then((res) => {
         if (globalThis.__kaloriaiScheduler) globalThis.__kaloriaiScheduler.lastScan = res;
       })
-      .catch(() => {});
-  }, INTERVAL_MS);
+      .catch((err) => console.error("[scheduler] tarama başarısız:", err));
+  const timer = setInterval(scan, INTERVAL_MS);
   timer.unref?.();
   globalThis.__kaloriaiScheduler = { timer };
-  void runReminderScan()
-    .then((res) => {
-      if (globalThis.__kaloriaiScheduler) globalThis.__kaloriaiScheduler.lastScan = res;
-    })
-    .catch(() => {});
+  scan();
 }
 
 export function schedulerStatus(): {

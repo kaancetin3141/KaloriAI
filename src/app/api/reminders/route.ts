@@ -30,7 +30,15 @@ export async function POST(req: Request) {
       where: { userId: user.id, type: parsed.data.type },
     });
     const reminder = existing
-      ? await db.reminder.update({ where: { id: existing.id }, data: parsed.data })
+      ? await db.reminder.update({
+          where: { id: existing.id },
+          data: {
+            ...parsed.data,
+            // Saat değiştiyse bugünkü "gönderildi" işareti eski saate aittir; kalırsa
+            // yeni saatte bildirim ancak ertesi gün gelir.
+            ...(existing.time !== parsed.data.time ? { lastSentDate: null } : {}),
+          },
+        })
       : await db.reminder.create({ data: { userId: user.id, ...parsed.data } });
     return Response.json({ ok: true, reminder });
   } catch (e) {
