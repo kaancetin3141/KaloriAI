@@ -42,7 +42,8 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
         await webpush.sendNotification(
           { endpoint: ep.endpoint, keys: { p256dh: ep.p256dh, auth: ep.auth } },
           JSON.stringify(payload),
-          { TTL: 60 * 60 * 24 }
+          // timeout: yanıt vermeyen bir bildirim sunucusu taramayı kilitlemesin
+          { TTL: 60 * 60 * 24, timeout: 10_000 }
         );
         sent += 1;
       } catch (err) {
@@ -51,6 +52,12 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
         if (status === 404 || status === 410) {
           await db.pushEndpoint.delete({ where: { id: ep.id } }).catch(() => {});
           pruned += 1;
+        } else {
+          // Sessiz kalırsa "bildirim gelmiyor" şikâyetinin nedeni hiç görünmez
+          console.error(
+            `[push] gönderilemedi (${new URL(ep.endpoint).host}, HTTP ${status ?? "yok"}):`,
+            (err as { body?: string }).body?.trim() || (err as Error).message
+          );
         }
       }
     })

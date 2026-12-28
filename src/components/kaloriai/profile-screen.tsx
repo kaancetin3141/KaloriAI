@@ -85,6 +85,13 @@ import { api, ApiError } from "@/lib/api";
 import { CALORIE_FLOOR, type Goal, type ActivityLevel, type UserType, type Sex } from "@/lib/calculations";
 import { kgToLb, lbToKg } from "@/lib/units";
 import type { Locale, Dictionary } from "@/lib/i18n";
+import {
+  disablePushSubscription,
+  enablePushSubscription,
+  releasePushSubscription,
+  syncPushSubscription,
+} from "@/lib/push-client";
+import { isQuietMinute, minuteOfTime } from "@/lib/quiet-hours";
 import type { Reminder } from "@/lib/types";
 import { useAppStore, PREMIUM_SKINS, type MealKey, type Skin } from "@/stores/app-store";
 import { useToast } from "@/hooks/use-toast";
@@ -594,13 +601,10 @@ function CustomFoodsDialog({
     </>
   );
 }
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64);
-  const output = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i);
-  return output;
+/** iPhone/iPad'de web bildirimi yalnızca ana ekrana eklenen uygulamada çalışır */
+function isIosBrowserTab(): boolean {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return ios && !window.matchMedia("(display-mode: standalone)").matches;
 }
 
 interface ProfileGet {
@@ -696,13 +700,9 @@ export function ProfileScreen() {
         if (alive) setPushState("blocked");
         return;
       }
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        const sub = reg ? await reg.pushManager.getSubscription() : null;
-        if (alive) setPushState(sub ? "on" : "off");
-      } catch {
-        if (alive) setPushState("off");
-      }
+      // "Açık" yalnızca sunucu bu cihaza gerçekten gönderebiliyorsa yazılır
+      const on = await syncPushSubscription();
+      if (alive) setPushState(on ? "on" : "off");
     })();
     return () => {
       alive = false;
@@ -724,20 +724,7 @@ export function ProfileScreen() {
           return;
         }
       }
-      let reg = await navigator.serviceWorker.getRegistration();
-      if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey) as BufferSource,
-      });
-      const json = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
-      await api("/api/push", {
-        body: {
-          endpoint: json.endpoint,
-          keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
-          userAgent: navigator.userAgent.slice(0, 300),
-        },
-      });
+      await enablePushSubscription(keyRes.publicKey);
       setPushState("on");
       toast({ description: dict.profile.pushOn });
     } catch (err) {
@@ -755,13 +742,7 @@ export function ProfileScreen() {
   const disablePush = async () => {
     setPushBusy(true);
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = reg ? await reg.pushManager.getSubscription() : null;
-      if (sub) {
-        const endpoint = sub.endpoint;
-        await sub.unsubscribe().catch(() => {});
-        await api(`/api/push?endpoint=${encodeURIComponent(endpoint)}`, { method: "DELETE" }).catch(() => {});
-      }
+      await disablePushSubscription();
       setPushState("off");
       toast({ description: dict.profile.pushOff });
     } finally {
@@ -1649,11 +1630,13 @@ export function ProfileScreen() {
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">
+              <p className={`text-sm font-medium ${pushState === "unsupported" ? "" : "truncate"}`}>
                 {pushState === "on"
                   ? dict.profile.pushOn
                   : pushState === "unsupported"
-                    ? dict.profile.pushUnsupported
+                    ? isIosBrowserTab()
+                      ? dict.profile.pushIosInstall
+                      : dict.profile.pushUnsupported
                     : pushState === "blocked"
                       ? dict.profile.notificationsBlocked
                       : dict.profile.pushOff}
@@ -1714,8 +1697,13 @@ export function ProfileScreen() {
               const rem = remFor(t);
               return (
                 <div key={t} className="flex items-center gap-3 rounded-xl border p-3">
-                  <Label htmlFor={`rem-${t}`} className="flex-1 text-sm cursor-pointer">
+                  <Label htmlFor={`rem-${t}`} className="flex-1 flex-col items-start gap-0 text-sm cursor-pointer">
                     {dict.profile.reminderTypes[t]}
+                    {rem.enabled && rem.time && isQuietMinute(minuteOfTime(rem.time)) && (
+                      <span className="mt-1 text-[11px] font-normal leading-snug text-amber-600 dark:text-amber-400">
+                        {dict.profile.quietHoursWarn}
+                      </span>
+                    )}
                   </Label>
                   <Input
                     type="time"
@@ -1877,6 +1865,7 @@ export function ProfileScreen() {
             disabled={loggingOut}
             onClick={async () => {
               setLoggingOut(true);
+              await releasePushSubscription();
               try {
                 await api("/api/auth/logout", { method: "POST" });
               } catch {
