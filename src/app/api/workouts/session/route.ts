@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { requireUser, requestOpId, errorResponse, ApiError } from "@/lib/auth";
 import { appToday, appDaysAgoStr } from "@/lib/tz";
 import { workoutCalories } from "@/lib/calculations";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
@@ -124,6 +124,12 @@ export async function POST(req: Request) {
     const date = data.date || appToday();
     if (date > appToday() || date < appDaysAgoStr(365)) throw new ApiError("VALIDATION", 400);
 
+    const opId = requestOpId(req);
+    if (opId) {
+      const done = await db.workout.findFirst({ where: { id: opId, userId: user.id }, include: { exercises: { orderBy: { order: "asc" } } } });
+      if (done) return Response.json({ ok: true, session: toDTO(done), prs: [] });
+    }
+
     const profile = await db.profile.findUnique({ where: { userId: user.id } });
     const weightKg = profile?.weightKg ?? 70;
 
@@ -145,6 +151,7 @@ export async function POST(req: Request) {
 
     const workout = await db.workout.create({
       data: {
+        id: opId,
         userId: user.id,
         date,
         type: "strength",

@@ -102,6 +102,15 @@ export async function requireUser() {
   return user;
 }
 
+/**
+ * İstemcinin kayıt anında ürettiği kimlik. Yanıtı kaybolan istek yeniden gönderildiğinde
+ * aynı kaydın ikinci kez oluşmasını önler (kayıt bu kimlikle yaratılır).
+ */
+export function requestOpId(req: Request): string | undefined {
+  const v = req.headers.get("idempotency-key");
+  return v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v) ? v : undefined;
+}
+
 export function errorResponse(e: unknown) {
   if (e instanceof ApiError) {
     return Response.json({ error: e.message }, { status: e.status });

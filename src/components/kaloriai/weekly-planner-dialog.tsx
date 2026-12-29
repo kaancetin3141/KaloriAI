@@ -15,7 +15,7 @@ import {
   Sparkles,
   Utensils,
 } from "lucide-react";
-import nextDynamic from "next/dynamic";
+import { PaywallDialog } from "@/components/kaloriai/paywall-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,11 +32,6 @@ import { ApiError, api } from "@/lib/api";
 import { runAiJob } from "@/lib/ai-client";
 import { useAppStore } from "@/stores/app-store";
 import { ShoppingListDialog } from "@/components/kaloriai/shopping-list-dialog";
-
-const PaywallDialog = nextDynamic(
-  () => import("@/components/kaloriai/paywall-dialog").then((m) => ({ default: m.PaywallDialog })),
-  { ssr: false, loading: () => null }
-);
 
 const fmtDate = (d: Date) => d.toLocaleDateString("en-CA");
 

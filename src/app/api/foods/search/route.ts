@@ -1,30 +1,13 @@
 import { db } from "@/lib/db";
 import { requireUser, errorResponse } from "@/lib/auth";
+import { compareFoods, matchesFood } from "@/lib/food-match";
 import { ensureSeedFoodsIfMissing } from "@/lib/food-catalog";
 
-/**
- * Türkçe-duyarlı normalizasyon: SQLite LIKE yalnız ASCII harfleri küçük-büyük
- * eşler (ı↔I, İ↔i eşleşmez). "MANTI" ↔ "Mantı", "ıspanak" ↔ "Ispanaklı" gibi
- * sorguları eşleyebilmek için adaylar DB'de toplanır, sıralama/filtre JS'te
- * TR-normalize edilmiş adlar üzerinden yapılır.
+/*
+ * SQLite LIKE yalnız ASCII harfleri küçük-büyük eşler (ı↔I, İ↔i eşleşmez). "MANTI" ↔ "Mantı",
+ * "ıspanak" ↔ "Ispanaklı" gibi sorgular için adaylar DB'de toplanır, sıralama/filtre JS'te
+ * TR-normalize edilmiş adlar üzerinden yapılır (food-match.ts).
  */
-const TR_FOLD: [RegExp, string][] = [
-  [/İ/g, "i"],
-  [/I/g, "ı"],
-  [/Â/g, "â"],
-  [/â/g, "a"],
-  [/Û/g, "û"],
-  [/û/g, "u"],
-  [/Ô/g, "ô"],
-  [/ô/g, "o"],
-];
-
-function trNormalize(s: string): string {
-  let out = s;
-  for (const [re, to] of TR_FOLD) out = out.replace(re, to);
-  return out.toLocaleLowerCase("tr");
-}
-
 /** LIKE aday varyantları: ham + tüm-i + noktasız-ı biçimleri (ASCII katlamaya yaslanır) */
 function likeVariants(q: string): string[] {
   const allI = q.replace(/[iİıI]/g, "i");
@@ -47,11 +30,9 @@ export async function GET(req: Request) {
     const limit = Math.min(Number(url.searchParams.get("limit") || 20), 40);
     if (q.length < 2) return Response.json({ foods: [], source: "empty" });
 
-    const nq = trNormalize(q);
     const visibility = { OR: [{ userId: null }, { userId: user.id }] };
     const include = { servings: true, favorites: { where: { userId: user.id } } } as const;
-    const matchesQ = (f: { name: string; nameEn?: string | null }) =>
-      trNormalize(f.name).includes(nq) || (f.nameEn ? trNormalize(f.nameEn).includes(nq) : false);
+    const matchesQ = (f: { name: string; nameEn?: string | null }) => matchesFood(f, q);
 
     // 1) local (global seed + user's custom) — hızlı yol: LIKE varyant adayları
     const candidates = await db.food.findMany({
@@ -82,16 +63,7 @@ export async function GET(req: Request) {
       }
     }
 
-    // sıralama: doğrulanmış → önekle başlayan → TR alfabetik
-    filtered.sort((a, b) => {
-      const av = a.isVerified ? 0 : 1;
-      const bv = b.isVerified ? 0 : 1;
-      if (av !== bv) return av - bv;
-      const as = trNormalize(a.name).startsWith(nq) ? 0 : 1;
-      const bs = trNormalize(b.name).startsWith(nq) ? 0 : 1;
-      if (as !== bs) return as - bs;
-      return trNormalize(a.name).localeCompare(trNormalize(b.name), "tr");
-    });
+    filtered.sort(compareFoods(q));
 
     const serialize = (foods: typeof filtered) =>
       foods.map((f) => ({ ...f, nameEn: f.nameEn ?? null, isFavorite: f.favorites.length > 0, favoriteId: undefined }));

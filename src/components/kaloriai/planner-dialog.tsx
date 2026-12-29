@@ -12,7 +12,7 @@ import {
   ShoppingBasket,
   Sparkles,
 } from "lucide-react";
-import nextDynamic from "next/dynamic";
+import { PaywallDialog } from "@/components/kaloriai/paywall-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,16 +27,6 @@ import { useToast } from "@/hooks/use-toast";
 import { ApiError, api } from "@/lib/api";
 import { runAiJob } from "@/lib/ai-client";
 import { useAppStore } from "@/stores/app-store";
-
-/**
- * Premium paywall (owned by another agent). Loaded lazily so the planner
- * dialog itself stays light; if the module is not part of the build yet,
- * swap this for an inline fallback panel.
- */
-const PaywallDialog = nextDynamic(
-  () => import("@/components/kaloriai/paywall-dialog").then((m) => ({ default: m.PaywallDialog })),
-  { ssr: false, loading: () => null }
-);
 
 /** Local YYYY-MM-DD */
 const fmtDate = (d = new Date()) => d.toLocaleDateString("en-CA");

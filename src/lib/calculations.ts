@@ -374,3 +374,21 @@ export function localDateStr(d: Date = new Date()): string {
 export function localDaysAgoStr(days: number, now: Date = new Date()): string {
   return appDaysAgoStr(days, now);
 }
+
+const ITEM_SCALED = ["kcal", "protein", "carbs", "fat", "fiber", "sugar", "sodium", "satFat"] as const;
+type ItemNutrients = { grams: number } & Partial<Record<(typeof ITEM_SCALED)[number], number>>;
+
+/** Defter kaydı düzenlemesi: gram değişince besinler orantılı ölçeklenir, açık verilen değerler üstüne yazılır */
+export function itemPatch(item: ItemNutrients, patch: Partial<ItemNutrients>): Record<string, number> {
+  const data: Record<string, number> = {};
+  if (patch.grams != null && item.grams > 0) {
+    const scale = patch.grams / item.grams;
+    data.grams = patch.grams;
+    for (const k of ITEM_SCALED) data[k] = Math.round((item[k] ?? 0) * scale * 10) / 10;
+  }
+  for (const k of ITEM_SCALED) {
+    const v = patch[k];
+    if (v != null) data[k] = v;
+  }
+  return data;
+}

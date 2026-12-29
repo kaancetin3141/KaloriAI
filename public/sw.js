@@ -1,7 +1,7 @@
 /* KaloriAI service worker — minimal, safe caching strategy.
  * - Navigations: network-first, fallback to cached shell or offline page
  * - Static assets (hashed/immutable): cache-first
- * - API requests: never cached (always network)
+ * - API requests: never cached here; the page keeps its own copies in "kaloriai-data" (src/lib/offline.ts)
  * - Web Push (VAPID): background notifications + click-to-open
  */
 const CACHE = "kaloriai-v4";
@@ -27,7 +27,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== "kaloriai-data").map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

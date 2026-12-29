@@ -77,6 +77,7 @@ model Profile {
   trainingDayTarget  Boolean  @default(false) // athlete: different training day targets
   carbCycling        Boolean  @default(false)
   mealNames          String? // JSON {"breakfast":"...","lunch":"...","dinner":"...","snacks":"..."} custom meal labels
+  lessonsDone        String   @default("") // comma separated lesson ids (src/lib/lessons.ts)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }

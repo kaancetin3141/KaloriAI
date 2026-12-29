@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { requireUser, requestOpId, errorResponse, ApiError } from "@/lib/auth";
 import { appToday } from "@/lib/tz";
 import { plantGramsOf } from "@/lib/plants";
 
@@ -122,9 +122,16 @@ export async function POST(req: Request) {
     const { mealType, items, aiAnalysisId, edited, name, quickAddKcal } = parsed.data;
     const date = parsed.data.date ?? appToday(); // server default: APP_TZ today, per request
 
+    const opId = requestOpId(req);
+    if (opId) {
+      const done = await db.mealLog.findFirst({ where: { id: opId, userId: user.id }, include: { items: true } });
+      if (done) return Response.json({ ok: true, log: done });
+    }
+
     const quickName = name || "Hızlı ekleme";
     const log = await db.mealLog.create({
       data: {
+        id: opId,
         userId: user.id,
         date,
         mealType,
