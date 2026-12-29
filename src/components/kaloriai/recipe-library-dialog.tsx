@@ -14,7 +14,7 @@ import type { LibraryRecipeView, RecipeMeal } from "@/lib/recipe-library";
 import { mealLabel, useAppStore, type MealKey } from "@/stores/app-store";
 import { cn } from "@/lib/utils";
 import { CookMode } from "./cook-mode";
-import { DishArt } from "./dish-art";
+import { PHOTO_LICENSE_URL, RECIPE_PHOTOS } from "@/lib/recipe-photos";
 import { ShoppingListDialog } from "./shopping-list-dialog";
 
 const MEALS: RecipeMeal[] = ["breakfast", "soup", "main", "salad", "snack"];
@@ -135,9 +135,9 @@ function LibraryBody({ date, remainingKcal }: { date: string; remainingKcal: num
                 <button
                   type="button"
                   onClick={() => setOpenId(r.id)}
-                  className="kai-pressable flex h-full w-full items-center gap-3 rounded-xl border bg-card p-3 text-left hover:border-primary/40"
+                  className="kai-pressable flex h-full w-full items-center gap-3 rounded-xl border bg-card p-2 text-left hover:border-primary/40"
                 >
-                  <DishArt id={r.id} art={r.art} className="h-16 w-16 shrink-0" />
+                  <img src={`/recipes/${r.id}-s.webp`} alt="" width={240} height={180} loading="lazy" decoding="async" className="h-20 w-24 shrink-0 rounded-lg bg-muted object-cover" />
                   <span className="min-w-0">
                     <span className="line-clamp-2 text-sm font-semibold leading-snug">{r.name[locale]}</span>
                     <span className="mt-1 block text-xs tabular-nums text-muted-foreground">
@@ -173,6 +173,7 @@ function RecipeDetail({ recipe: r, date, onBack }: { recipe: LibraryRecipeView; 
   const [portions, setPortions] = useState(1);
   const [meal, setMeal] = useState<MealKey>(mealNow);
   const n = r.perServing;
+  const photo = RECIPE_PHOTOS[r.id];
   const name = r.name[locale];
   const num = (x: number) => x.toLocaleString(locale === "en" ? "en" : "tr");
   const by = (x: number) => Math.round(x * portions * 10) / 10;
@@ -230,9 +231,18 @@ function RecipeDetail({ recipe: r, date, onBack }: { recipe: LibraryRecipeView; 
       </DialogHeader>
 
       <div className="kai-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        <div className="flex items-center gap-4">
-          <DishArt id={r.id} art={r.art} className="h-28 w-28 shrink-0" />
-          <div className="space-y-1.5 text-sm">
+        <figure>
+          <img src={`/recipes/${r.id}.webp`} alt="" width={800} height={600} className="aspect-[4/3] w-full rounded-2xl bg-muted object-cover sm:aspect-[16/9]" />
+          <figcaption className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+            {d.photoNote}{" "}
+            <a href={photo.source} target="_blank" rel="noopener noreferrer" title={photo.title} className="underline underline-offset-2">{d.photoBy.replace("{author}", photo.author)}</a>
+            {", "}
+            <a href={PHOTO_LICENSE_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">CC BY 2.0</a>
+            {d.photoCropped}
+          </figcaption>
+        </figure>
+        <div className="mt-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
             <p className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-muted-foreground" aria-hidden />{r.minutes} {d.minutes}</p>
             <p className="flex items-center gap-1.5"><Users className="h-4 w-4 text-muted-foreground" aria-hidden />{r.servings} {d.servings}</p>
             {r.diet !== "any" && <Badge variant="secondary">{d[r.diet]}</Badge>}

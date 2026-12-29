@@ -5,12 +5,12 @@ import { getVapidPublicKey, sendPushToUser } from "@/lib/push";
 
 export const runtime = "nodejs";
 
-/** GET /api/push — VAPID public key + this user's endpoint count */
+/** GET /api/push — VAPID public key */
 export async function GET() {
   try {
     await requireUser();
     return Response.json({
-      publicKey: getVapidPublicKey(),
+      publicKey: await getVapidPublicKey(),
     });
   } catch (e) {
     return errorResponse(e);
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const user = await requireUser();
     const parsed = subscribeSchema.safeParse(await req.json());
     if (!parsed.success) throw new ApiError("VALIDATION", 400);
-    if (!getVapidPublicKey()) throw new ApiError("PUSH_NOT_CONFIGURED", 503);
+    if (!(await getVapidPublicKey())) throw new ApiError("PUSH_NOT_CONFIGURED", 503);
 
     await db.pushEndpoint.upsert({
       where: { endpoint: parsed.data.endpoint },
@@ -68,14 +68,14 @@ export async function DELETE(req: Request) {
   }
 }
 
-/** POST /api/push/test — send a test notification to all of the user's endpoints */
+/** PUT /api/push — send a test notification to all of the user's endpoints */
 export async function PUT() {
   try {
     const user = await requireUser();
-    if (!getVapidPublicKey()) throw new ApiError("PUSH_NOT_CONFIGURED", 503);
+    if (!(await getVapidPublicKey())) throw new ApiError("PUSH_NOT_CONFIGURED", 503);
     const res = await sendPushToUser(user.id, {
       title: "KaloriAI",
-      body: "Arka plan bildirimleri çalışıyor 🎉",
+      body: user.locale === "en" ? "Notifications reach this device." : "Bildirimler bu cihaza ulaşıyor.",
       tag: "kaloriai-push-test",
       url: "/",
     });

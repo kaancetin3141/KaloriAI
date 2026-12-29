@@ -16,10 +16,10 @@ JAR="/tmp/qa-${TS}.jar"
 TODAY=$(TZ=Europe/Istanbul date +%F)
 PASS=0; FAIL=0
 
-ok()  { PASS=$((PASS+1)); echo "  ✅ $1"; }
-bad() { FAIL=$((FAIL+1)); echo "  ❌ $1"; }
+ok()  { PASS=$((PASS+1)); echo "  [+] $1"; }
+bad() { FAIL=$((FAIL+1)); echo "  [x] $1"; }
 hdr() { echo; echo "━━━ $1 ━━━"; }
-die() { echo "⛔ $1"; exit 1; }
+die() { echo "[x] $1"; exit 1; }
 
 jget() { jq -r "$1" 2>/dev/null; }
 
@@ -350,5 +350,5 @@ rm -f "$JAR" /tmp/qa-${TS}* /tmp/qa_login_body /tmp/qa_reg_body 2>/dev/null
 
 echo
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "İŞLEVSEL SONUÇ: ✅ $PASS geçti · ❌ $FAIL başarısız"
+echo "İŞLEVSEL SONUÇ: [+] $PASS geçti · [x] $FAIL başarısız"
 [[ "$FAIL" -gt 0 ]] && exit 1 || exit 0

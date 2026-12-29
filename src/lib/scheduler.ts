@@ -15,8 +15,8 @@ import { isQuietMinute, minuteOfTime } from "@/lib/quiet-hours";
  */
 
 const APP_TZ = process.env.APP_TZ ?? "Europe/Istanbul";
-/** Grace window in minutes: catches scans slightly late (GC pause, cold start) */
-const GRACE_MIN = 3;
+/** Grace window in minutes: güncelleme/yeniden başlatma sırasında saati geçen hatırlatıcı da gönderilsin */
+const GRACE_MIN = 20;
 
 /**
  * Quiet hours 22:00–08:00 in APP_TZ (Europe/Istanbul — product default locale is
@@ -59,32 +59,32 @@ function reminderPayload(type: string, locale: string): ReminderMeta {
   switch (type) {
     case "breakfast":
       return tr
-        ? { title: "Kahvaltı vakti 🍳", body: "Güne iyi başla — kahvaltını fotoğrafla, gerisini KaloriAI halleder." }
-        : { title: "Breakfast time 🍳", body: "Start strong — snap a photo of your breakfast and let KaloriAI do the rest." };
+        ? { title: "Kahvaltı vakti", body: "Güne iyi başla — kahvaltını fotoğrafla, gerisini KaloriAI halleder." }
+        : { title: "Breakfast time", body: "Start strong — snap a photo of your breakfast and let KaloriAI do the rest." };
     case "lunch":
       return tr
-        ? { title: "Öğle yemeği vakti 🍽️", body: "Öğle yemeğini kaydetmeyi unutma — bir fotoğraf yeterli." }
-        : { title: "Lunch time 🍽️", body: "Don't forget to log lunch — one photo is enough." };
+        ? { title: "Öğle yemeği vakti", body: "Öğle yemeğini kaydetmeyi unutma — bir fotoğraf yeterli." }
+        : { title: "Lunch time", body: "Don't forget to log lunch — one photo is enough." };
     case "dinner":
       return tr
-        ? { title: "Akşam yemeği vakti 🌙", body: "Günü eksiksiz kapat: akşam yemeğini kaydet." }
-        : { title: "Dinner time 🌙", body: "Close the day right: log your dinner." };
+        ? { title: "Akşam yemeği vakti", body: "Günü eksiksiz kapat: akşam yemeğini kaydet." }
+        : { title: "Dinner time", body: "Close the day right: log your dinner." };
     case "water":
       return tr
-        ? { title: "Su içme zamanı 💧", body: "Küçük yudumlar büyük fark yaratır — bir bardak su iç." }
-        : { title: "Hydration check 💧", body: "Small sips make a big difference — have a glass of water." };
+        ? { title: "Su içme zamanı", body: "Küçük yudumlar büyük fark yaratır — bir bardak su iç." }
+        : { title: "Hydration check", body: "Small sips make a big difference — have a glass of water." };
     case "weigh_in":
       return tr
-        ? { title: "Tartı zamanı ⚖️", body: "Sabah tartısı en doğru veridir — kilonu kaydet." }
-        : { title: "Weigh-in time ⚖️", body: "Morning weigh-ins are the most reliable — log your weight." };
+        ? { title: "Tartı zamanı", body: "Sabah tartısı en doğru veridir — kilonu kaydet." }
+        : { title: "Weigh-in time", body: "Morning weigh-ins are the most reliable — log your weight." };
     case "workout":
       return tr
-        ? { title: "Antrenman vakti 💪", body: "Hareket zamanı — antrenmanını kaydet, yakılan kalorileri gör." }
-        : { title: "Workout time 💪", body: "Time to move — log your workout and see calories burned." };
+        ? { title: "Antrenman vakti", body: "Hareket zamanı — antrenmanını kaydet, yakılan kalorileri gör." }
+        : { title: "Workout time", body: "Time to move — log your workout and see calories burned." };
     default:
       return tr
-        ? { title: "KaloriAI hatırlatması ⏰", body: "Planına sadık kal — bugünkü kaydını yap." }
-        : { title: "KaloriAI reminder ⏰", body: "Stay on track — make today's entry." };
+        ? { title: "KaloriAI hatırlatması", body: "Planına sadık kal — bugünkü kaydını yap." }
+        : { title: "KaloriAI reminder", body: "Stay on track — make today's entry." };
   }
 }
 
@@ -127,6 +127,7 @@ async function scanReminders(): Promise<ScanResult> {
       type: true,
       time: true,
       lastSentDate: true,
+      updatedAt: true,
       user: { select: { locale: true } },
     },
   });
@@ -141,8 +142,10 @@ async function scanReminders(): Promise<ScanResult> {
     const delta = now.minuteOfDay - min;
     // due = within [now-GRACE, now]; a small negative delta tolerates clock jitter
     if (delta < 0 || delta > GRACE_MIN) continue;
+    // Saati az önce geçmişe ayarlanan hatırlatıcı hemen çalmasın
+    if (delta > 3 && Date.now() - r.updatedAt.getTime() < delta * 60_000) continue;
     const meta = reminderPayload(r.type, r.user.locale);
-    const res = await sendPushToUser(r.userId, { title: meta.title, body: meta.body, tag: `reminder-${r.type}`, url: "/" });
+    const res = await sendPushToUser(r.userId, { title: meta.title, body: meta.body, tag: `reminder-${r.type}`, url: "/", icon: `/notif/${r.type}.png` });
     sent += res.sent;
     pruned += res.pruned;
     // Yalnız gerçekten gönderildiğinde "bugün gönderildi" işaretle: VAPID anahtarı
@@ -183,18 +186,18 @@ export function startScheduler(): void {
   scan();
 }
 
-export function schedulerStatus(): {
+export async function schedulerStatus(): Promise<{
   running: boolean;
   tz: string;
   /** VAPID anahtarları sunucuda tanımlı mı? false ise push HİÇ gönderilemez. */
   pushConfigured: boolean;
   lastScan?: ScanResult;
-} {
+}> {
   const state = globalThis.__kaloriaiScheduler;
   return {
     running: Boolean(state),
     tz: APP_TZ,
-    pushConfigured: Boolean(getVapidPublicKey()),
+    pushConfigured: Boolean(await getVapidPublicKey()),
     lastScan: state?.lastScan,
   };
 }

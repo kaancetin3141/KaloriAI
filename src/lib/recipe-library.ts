@@ -8,7 +8,6 @@ import { excludedByDiet } from "./diet";
 
 export type LocaleText = { tr: string; en: string };
 export type RecipeMeal = "breakfast" | "main" | "soup" | "salad" | "snack";
-export type DishVessel = "plate" | "bowl" | "pan" | "glass" | "tray";
 
 export interface LibraryIngredient {
   /** Katalogdaki ad (SEED_FOODS.name) */
@@ -31,8 +30,6 @@ export interface LibraryRecipe {
   servings: number;
   /** Toplam süre (dk) */
   minutes: number;
-  /** Çizim: kap ve üç renk (taban, ana, süs) */
-  art: { vessel: DishVessel; colors: [string, string, string] };
   ingredients: LibraryIngredient[];
   /** Besin değerine katılmayan baharatlar vb. */
   extras?: LocaleText;
@@ -55,7 +52,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "sebzeli-menemen",
     name: t("Bol sebzeli menemen", "Veggie-packed menemen"),
     meal: "breakfast", servings: 2, minutes: 20,
-    art: { vessel: "pan", colors: ["#d9482b", "#f6c445", "#4d9a4a"] },
     ingredients: [
       i("Domates", 400, "3 orta boy", "3 medium"),
       i("Yeşil Biber", 120, "3 adet", "3"),
@@ -75,7 +71,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "muzlu-yulaf",
     name: t("Muzlu tarçınlı yulaf lapası", "Banana cinnamon porridge"),
     meal: "breakfast", servings: 1, minutes: 10,
-    art: { vessel: "bowl", colors: ["#e8d5b0", "#f7df7a", "#8a5a34"] },
     ingredients: [
       i("Yulaf Ezmesi", 50, "5 yemek kaşığı", "5 tbsp"),
       i("Süt (yarım yağlı)", 250, "1 su bardağı", "1 cup"),
@@ -93,7 +88,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "cilekli-chia",
     name: t("Çilekli chia kasesi", "Strawberry chia bowl"),
     meal: "breakfast", servings: 1, minutes: 10,
-    art: { vessel: "glass", colors: ["#f3e9ef", "#e2435c", "#3f3a4a"] },
     ingredients: [
       i("Chia Tohumu", 25, "2 yemek kaşığı", "2 tbsp"),
       i("Kefir", 200, "1 su bardağı", "1 cup"),
@@ -110,7 +104,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "ispanakli-lorlu-omlet",
     name: t("Ispanaklı lorlu omlet", "Spinach and curd cheese omelette"),
     meal: "breakfast", servings: 1, minutes: 12,
-    art: { vessel: "plate", colors: ["#f4ca54", "#3e8948", "#fdf6e3"] },
     ingredients: [
       i(EGG, 110, "2 adet (çiğ)", "2 (raw)"),
       i("Ispanak", 80, "2 avuç", "2 handfuls"),
@@ -130,7 +123,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "avokadolu-ekmek",
     name: t("Avokadolu yumurtalı ekmek", "Avocado and egg toast"),
     meal: "breakfast", servings: 1, minutes: 12,
-    art: { vessel: "plate", colors: ["#a9713f", "#8fbf5a", "#fbd34d"] },
     ingredients: [
       i(BREAD, 60, "2 dilim", "2 slices"),
       i("Avokado", 70, "üçte bir adet", "one third"),
@@ -151,7 +143,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "sebzeli-mercimek",
     name: t("Sebzeli kırmızı mercimek çorbası", "Red lentil soup with vegetables"),
     meal: "soup", servings: 4, minutes: 35,
-    art: { vessel: "bowl", colors: ["#e08a2e", "#f0a94a", "#4d9a4a"] },
     ingredients: [
       i("Kırmızı Mercimek (kuru)", 190, "1 su bardağı", "1 cup"),
       i("Soğan", 100, "1 orta boy", "1 medium"),
@@ -173,7 +164,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "brokoli-corbasi",
     name: t("Kremasız brokoli çorbası", "Creamy broccoli soup without cream"),
     meal: "soup", servings: 3, minutes: 30,
-    art: { vessel: "bowl", colors: ["#7fae5b", "#a5cc7c", "#fbf7ea"] },
     ingredients: [
       i("Brokoli", 500, "1 orta boy", "1 medium head"),
       i("Patates (çiğ)", 150, "1 orta boy", "1 medium"),
@@ -194,7 +184,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "tavuklu-sebze-corbasi",
     name: t("Tavuklu sebze çorbası", "Chicken and vegetable soup"),
     meal: "soup", servings: 4, minutes: 40,
-    art: { vessel: "bowl", colors: ["#e6c774", "#f3e4b8", "#e07a34"] },
     ingredients: [
       i("Tavuk Göğsü (çiğ)", 300, "2 küçük parça", "2 small pieces"),
       i("Havuç", 150, "2 adet", "2"),
@@ -217,7 +206,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "firinda-somon",
     name: t("Fırında somon ve brokoli", "Baked salmon with broccoli"),
     meal: "main", servings: 2, minutes: 30,
-    art: { vessel: "tray", colors: ["#d8d4cc", "#f08a5d", "#4d9a4a"] },
     ingredients: [
       i("Somon (çiğ)", 300, "2 dilim", "2 fillets"),
       i("Brokoli", 300, "1 küçük boy", "1 small head"),
@@ -236,7 +224,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "tavuklu-kinoa",
     name: t("Tavuklu kinoa kasesi", "Chicken quinoa bowl"),
     meal: "main", servings: 2, minutes: 25,
-    art: { vessel: "bowl", colors: ["#e9ddc0", "#d99a52", "#5aa352"] },
     ingredients: [
       i("Tavuk Göğsü (çiğ)", 300, "2 küçük parça", "2 small pieces"),
       i("Kinoa (pişmiş)", 300, "2 su bardağı", "2 cups"),
@@ -258,7 +245,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "zeytinyagli-fasulye",
     name: t("Zeytinyağlı taze fasulye", "Green beans in olive oil"),
     meal: "main", servings: 4, minutes: 50,
-    art: { vessel: "plate", colors: ["#5f9348", "#78ac5b", "#d9482b"] },
     ingredients: [
       i("Taze Fasulye", 600, "600 gram", "600 g"),
       i("Domates", 300, "2 büyük boy", "2 large"),
@@ -278,7 +264,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "havuclu-pirasa",
     name: t("Havuçlu zeytinyağlı pırasa", "Leeks and carrots in olive oil"),
     meal: "main", servings: 4, minutes: 40,
-    art: { vessel: "plate", colors: ["#cfe0a5", "#9cc06b", "#ef8a34"] },
     ingredients: [
       i("Pırasa", 700, "5 orta boy", "5 medium"),
       i("Havuç", 200, "2 büyük boy", "2 large"),
@@ -298,7 +283,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "firinda-kofte",
     name: t("Fırında köfte ve sebze", "Oven meatballs with vegetables"),
     meal: "main", servings: 4, minutes: 45,
-    art: { vessel: "tray", colors: ["#d8d4cc", "#8a4b2f", "#e2632e"] },
     ingredients: [
       i("Dana Kıyma (orta yağlı)", 400, "400 gram", "400 g"),
       i("Yulaf Ezmesi", 40, "4 yemek kaşığı", "4 tbsp"),
@@ -320,7 +304,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "kiymali-kabak",
     name: t("Yoğurtlu kıymalı kabak", "Zucchini with beef and yogurt"),
     meal: "main", servings: 3, minutes: 35,
-    art: { vessel: "plate", colors: ["#8dbb64", "#9b5a37", "#fdfaf0"] },
     ingredients: [
       i("Kabak", 700, "4 orta boy", "4 medium"),
       i("Dana Kıyma (orta yağlı)", 200, "200 gram", "200 g"),
@@ -342,7 +325,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "nohutlu-ispanak",
     name: t("Nohutlu ıspanak", "Spinach with chickpeas"),
     meal: "main", servings: 3, minutes: 25,
-    art: { vessel: "bowl", colors: ["#2f7d45", "#4d9a4a", "#e6c27a"] },
     ingredients: [
       i("Ispanak", 600, "1 büyük demet", "1 large bunch"),
       i("Haşlanmış Nohut", 350, "2 su bardağı", "2 cups"),
@@ -363,7 +345,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "tavuklu-bulgur",
     name: t("Tavuklu sebzeli bulgur", "Bulgur with chicken and vegetables"),
     meal: "main", servings: 4, minutes: 35,
-    art: { vessel: "plate", colors: ["#d9a55a", "#e8c78c", "#c7402d"] },
     ingredients: [
       i("Tavuk Göğsü (çiğ)", 400, "3 küçük parça", "3 small pieces"),
       i("Bulgur (çiğ)", 220, "1 tepeleme su bardağı", "1 heaped cup"),
@@ -385,7 +366,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "ton-makarna",
     name: t("Ton balıklı domatesli makarna", "Tuna and tomato pasta"),
     meal: "main", servings: 2, minutes: 20,
-    art: { vessel: "bowl", colors: ["#f0cf7a", "#d9482b", "#4d9a4a"] },
     ingredients: [
       i("Makarna (çiğ)", 160, "2 porsiyon", "2 portions"),
       i("Ton Balığı Konserve (suda)", 160, "1 büyük kutu (süzülmüş)", "1 large can (drained)"),
@@ -407,7 +387,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "mantarli-tavuk",
     name: t("Mantarlı tavuk sote", "Chicken and mushroom sauté"),
     meal: "main", servings: 3, minutes: 25,
-    art: { vessel: "pan", colors: ["#c99b63", "#e9d3ab", "#4d9a4a"] },
     ingredients: [
       i("Tavuk Göğsü (çiğ)", 450, "3 parça", "3 pieces"),
       i("Mantar", 400, "1 paket", "1 pack"),
@@ -428,7 +407,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "barbunya-pilaki",
     name: t("Barbunya pilaki", "Borlotti beans in olive oil"),
     meal: "main", servings: 4, minutes: 35,
-    art: { vessel: "bowl", colors: ["#b4533a", "#c97b5c", "#ef8a34"] },
     ingredients: [
       i("Haşlanmış Barbunya", 600, "3 su bardağı", "3 cups"),
       i("Havuç", 150, "2 adet", "2"),
@@ -451,7 +429,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "cevizli-domates-salatasi",
     name: t("Cevizli domates salatası", "Tomato and walnut salad"),
     meal: "salad", servings: 2, minutes: 12,
-    art: { vessel: "plate", colors: ["#d9482b", "#ef7b5b", "#8a5a34"] },
     ingredients: [
       i("Domates", 350, "3 orta boy", "3 medium"),
       i("Yeşil Biber", 80, "2 adet", "2"),
@@ -472,7 +449,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "nohut-salatasi",
     name: t("Renkli nohut salatası", "Colorful chickpea salad"),
     meal: "salad", servings: 2, minutes: 12,
-    art: { vessel: "bowl", colors: ["#e6c27a", "#d9482b", "#5aa352"] },
     ingredients: [
       i("Haşlanmış Nohut", 300, "2 su bardağı", "2 cups"),
       i("Salatalık", 150, "1 büyük boy", "1 large"),
@@ -493,7 +469,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "ton-salata",
     name: t("Doyurucu ton balıklı salata", "Filling tuna salad"),
     meal: "salad", servings: 1, minutes: 12,
-    art: { vessel: "bowl", colors: ["#7fb85a", "#e9c9a6", "#fbd34d"] },
     ingredients: [
       i("Ton Balığı Konserve (suda)", 120, "1 kutu (süzülmüş)", "1 can (drained)"),
       i("Marul", 120, "4 yaprak", "4 leaves"),
@@ -514,7 +489,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "mercimek-salatasi",
     name: t("Mercimekli havuçlu salata", "Lentil and carrot salad"),
     meal: "salad", servings: 2, minutes: 10,
-    art: { vessel: "bowl", colors: ["#8a7a4a", "#ef8a34", "#4d9a4a"] },
     ingredients: [
       i("Haşlanmış Mercimek", 300, "2 su bardağı", "2 cups"),
       i("Havuç", 150, "2 adet", "2"),
@@ -535,7 +509,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "havuclu-humus",
     name: t("Havuç çubuklu humus", "Hummus with carrot sticks"),
     meal: "snack", servings: 4, minutes: 12,
-    art: { vessel: "plate", colors: ["#e8d2a0", "#f1e2bd", "#ef8a34"] },
     ingredients: [
       i("Haşlanmış Nohut", 300, "2 su bardağı", "2 cups"),
       i("Tahin", 40, "3 yemek kaşığı", "3 tbsp"),
@@ -555,7 +528,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "muzlu-yulaf-kurabiye",
     name: t("Şekersiz muzlu yulaf kurabiyesi", "No-sugar banana oat cookies"),
     meal: "snack", servings: 4, minutes: 25,
-    art: { vessel: "plate", colors: ["#f5efe2", "#c58b4a", "#6b4226"] },
     ingredients: [
       i("Muz", 240, "2 olgun", "2 ripe"),
       i("Yulaf Ezmesi", 150, "1,5 su bardağı", "1½ cups"),
@@ -572,7 +544,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "elmali-yogurt",
     name: t("Elmalı tarçınlı yoğurt", "Apple cinnamon yogurt"),
     meal: "snack", servings: 1, minutes: 8,
-    art: { vessel: "glass", colors: ["#fdfaf0", "#e7b55f", "#8a5a34"] },
     ingredients: [
       i("Süzme Yoğurt", 150, "6 yemek kaşığı", "6 tbsp"),
       i("Elma", 150, "1 orta boy", "1 medium"),
@@ -588,7 +559,6 @@ export const LIBRARY_RECIPES: LibraryRecipe[] = [
     id: "cilekli-kefir",
     name: t("Çilekli muzlu kefir", "Strawberry banana kefir shake"),
     meal: "snack", servings: 1, minutes: 5,
-    art: { vessel: "glass", colors: ["#f29bab", "#e2435c", "#f7df7a"] },
     ingredients: [
       i("Kefir", 250, "1 bardak", "1 glass"),
       i("Çilek", 120, "8 adet", "8"),

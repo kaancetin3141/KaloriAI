@@ -291,10 +291,10 @@ export const ROUTINE_TEMPLATES: RoutineTemplate[] = [
  * equipment enum membership, MET range, sets/restSec ranges, template key
  * existence). Result: 120/120 catalog keys unique; 81/81 template item keys
  * resolved against EXERCISE_MAP; 0 keys had to be adjusted.
- *   push_pull_legs  : 6 days × 5 items = 30 keys ✓
- *   upper_lower     : 4 days × 6 items = 24 keys ✓
- *   full_body       : 3 days × 6 items = 18 keys ✓
- *   stronglifts_5x5 : 3 days × 3 items =  9 keys ✓
+ *   push_pull_legs  : 6 days × 5 items = 30 keys
+ *   upper_lower     : 4 days × 6 items = 24 keys
+ *   full_body       : 3 days × 6 items = 18 keys
+ *   stronglifts_5x5 : 3 days × 3 items =  9 keys
  * Note: the original StrongLifts program runs deadlift as 1×5; it is kept at
  * 5×5 here to honor the data spec ("sets: 5", RoutineTemplateItem sets 2-5).
  */

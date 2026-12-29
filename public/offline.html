@@ -15,11 +15,6 @@
         body { background: #151a16; color: #e7ece8; }
       }
       .box { text-align: center; padding: 2rem; max-width: 26rem; }
-      .icon {
-        width: 72px; height: 72px; margin: 0 auto 1rem; border-radius: 20px;
-        background: linear-gradient(135deg, #22a06b, #84cc16);
-        display: grid; place-items: center; font-size: 2rem;
-      }
       h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
       p { font-size: .9rem; opacity: .75; margin: 0 0 1.25rem; line-height: 1.5; }
       button {
@@ -31,7 +26,7 @@
   </head>
   <body>
     <div class="box">
-      <div class="icon">🥑</div>
+      <img src="/icon.svg" alt="" width="72" height="72" style="margin-bottom:1rem" />
       <h1>İnternet bağlantısı yok</h1>
       <p>KaloriAI şu anda çevrimdışı. Bağlantın geri geldiğinde tekrar dene — kaydedilmiş verilerin güvende.</p>
       <button onclick="location.reload()">Yeniden dene</button>

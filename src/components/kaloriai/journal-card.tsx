@@ -8,21 +8,12 @@ import { api } from "@/lib/api";
 import { useAppStore } from "@/stores/app-store";
 import { useToast } from "@/hooks/use-toast";
 import type { Dictionary } from "@/lib/i18n";
+import { MOODS, MoodFace, type Mood } from "@/components/kaloriai/mood-face";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-
-type Mood = "great" | "good" | "okay" | "low" | "bad";
-
-const MOOD_EMOJI: Record<Mood, string> = {
-  great: "🤩",
-  good: "🙂",
-  okay: "😐",
-  low: "😕",
-  bad: "😣",
-};
 
 const MOOD_TONE: Record<Mood, string> = {
   great: "bg-emerald-500/15 ring-emerald-500/50 scale-110",
@@ -125,7 +116,7 @@ export function JournalCard({ index }: { index: number }) {
               role="radiogroup"
               aria-label={dict.journal.moodLabel}
             >
-              {(Object.keys(MOOD_EMOJI) as Mood[]).map((m) => {
+              {MOODS.map((m) => {
                 const active = mood === m;
                 return (
                   <button
@@ -144,7 +135,7 @@ export function JournalCard({ index }: { index: number }) {
                       isSaving && "opacity-60"
                     )}
                   >
-                    <span aria-hidden>{MOOD_EMOJI[m]}</span>
+                    <MoodFace mood={m} className="h-8 w-8" />
                   </button>
                 );
               })}

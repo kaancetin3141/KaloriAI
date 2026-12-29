@@ -13,7 +13,7 @@ import { db } from "@/lib/db";
 import { requireUser, errorResponse } from "@/lib/auth";
 import { ensureSeedFoodsIfMissing } from "@/lib/food-catalog";
 import { CONFIDENT, NOT_FOOD_THRESHOLD, rankCandidates } from "@/lib/vision/predict";
-import { emojiFor } from "@/lib/vision/labels";
+import { iconFor, type FoodIconKind } from "@/lib/vision/labels";
 import { parsePrints, predictionSchema } from "@/lib/vision/schema";
 
 export const runtime = "nodejs";
@@ -30,7 +30,7 @@ export interface VisionCandidateItem {
   foodId: string;
   name: string;
   nameEn: string | null;
-  emoji: string;
+  icon: FoodIconKind;
   /** Standart porsiyon; fotoğraftan gram ölçülmez (bkz. PORTION_SIZES) */
   grams: number;
   kcal: number;
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
           foodId: food.id,
           name: locale === "en" && food.nameEn ? food.nameEn : food.name,
           nameEn: food.nameEn,
-          emoji: emojiFor(food.name),
+          icon: iconFor(food.name),
           grams,
           kcal: Math.round(food.kcal100 * k),
           protein: r1(food.protein100 * k),

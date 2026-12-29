@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Camera,
   Check,
   Heart,
   Loader2,
@@ -25,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -35,7 +37,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { createBarcodeReader } from "@/lib/barcode-reader";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
 import { FoodGradeBadge, FoodGradeInfo } from "@/components/kaloriai/food-grade";
@@ -48,13 +51,6 @@ const num = (v: string) => {
   const n = Number.parseFloat(v.replace(",", "."));
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
-
-const BARCODE_FORMATS = ["ean_13", "ean_8", "code_128", "upc_a"];
-
-interface BarcodeDetectorLike {
-  detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
-}
-type BarcodeDetectorCtor = new (opts: { formats: string[] }) => BarcodeDetectorLike;
 
 const macroLetters = (locale: string) =>
   locale === "tr" ? { p: "P", c: "K", f: "Y" } : { p: "P", c: "C", f: "F" };
@@ -392,6 +388,9 @@ const EMPTY_FORM = {
   carbs: "",
   fat: "",
   fiber: "",
+  sugar: "",
+  satFat: "",
+  sodium: "",
   servingLabel: "",
   servingGrams: "",
 };
@@ -442,15 +441,23 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
   const [selected, setSelected] = useState<{ food: FoodItem; sourceTag: "manual" | "barcode" } | null>(
     null
   );
+  const d = dict.labelScan;
   const [code, setCode] = useState("");
+  /** Veritabanında bulunamayan barkod */
+  const [missing, setMissing] = useState<string | null>(null);
+  /** Kaydedilecek yeni ürüne bağlanacak barkod */
+  const [newBarcode, setNewBarcode] = useState<string | null>(null);
+  const [scan, setScan] = useState<number | null>(null);
+  const [labelNote, setLabelNote] = useState<{ tone: "good" | "warn" | "bad"; text: string } | null>(null);
+  const labelInput = useRef<HTMLInputElement | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [camOn, setCamOn] = useState(false);
   const [camError, setCamError] = useState(false);
-  const [hasDetector] = useState(
-    () => typeof window !== "undefined" && "BarcodeDetector" in window
-  );
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  /** Kamera döngüsü hep güncel aramayı çağırsın */
+  const lookupRef = useRef<(c: string) => void>(() => {});
 
   /* 300 ms search debounce */
   useEffect(() => {
@@ -458,16 +465,11 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
     return () => window.clearTimeout(t);
   }, [q]);
 
-  /* Camera + BarcodeDetector polling (every 400 ms) */
+  /* Kamerayla barkod okuma; bulununca kendiliğinden aranır */
   useEffect(() => {
     if (!camOn) return;
-    let timer: number | null = null;
     let cancelled = false;
     const stop = () => {
-      if (timer) {
-        window.clearInterval(timer);
-        timer = null;
-      }
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
@@ -490,27 +492,20 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
             /* autoplay guard */
           }
         }
-        const w = window as unknown as { BarcodeDetector?: BarcodeDetectorCtor };
-        const Ctor = w.BarcodeDetector;
-        if (!Ctor) {
-          setCamError(true);
-          setCamOn(false);
-          return;
-        }
-        const detector = new Ctor({ formats: BARCODE_FORMATS });
-        timer = window.setInterval(async () => {
+        const read = await createBarcodeReader();
+        while (!cancelled) {
           const v = videoRef.current;
-          if (!v || v.readyState < 2) return;
-          try {
-            const found = await detector.detect(v);
-            if (found.length > 0 && found[0].rawValue) {
-              setCode(found[0].rawValue.replace(/\D/g, ""));
-              setCamOn(false); /* cleanup stops the tracks */
-            }
-          } catch {
-            /* frame not ready — skip */
+          const found = v && v.readyState >= 2 && v.videoWidth > 0 ? await read(v).catch(() => null) : null;
+          if (cancelled) return;
+          if (found) {
+            navigator.vibrate?.(60);
+            setCode(found);
+            setCamOn(false); /* cleanup stops the tracks */
+            lookupRef.current(found);
+            return;
           }
-        }, 400);
+          await new Promise((r) => window.setTimeout(r, 200));
+        }
       } catch {
         setCamError(true);
         setCamOn(false);
@@ -549,8 +544,54 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
     mutationFn: (c: string) =>
       api<{ food: FoodItem; source: string }>(`/api/foods/barcode?code=${encodeURIComponent(c)}`),
     onSuccess: (data) => setSelected({ food: data.food, sourceTag: "barcode" }),
-    onError: () => toast({ title: dict.diary.barcodeNotFound, variant: "destructive" }),
+    onError: (e, c) => {
+      if (e instanceof ApiError && e.status !== 404) toast({ title: dict.errors.network, variant: "destructive" });
+      setMissing(c);
+    },
   });
+  useEffect(() => {
+    lookupRef.current = (c) => {
+      setMissing(null);
+      barcodeLookup.mutate(c);
+    };
+  });
+
+  /** Paketin besin tablosunu telefonda okuyup formu doldurur */
+  const scanLabel = async (file: File | undefined) => {
+    if (!file) return;
+    setScan(0);
+    setLabelNote(null);
+    try {
+      const { readLabel } = await import("@/lib/label-ocr");
+      const r = await readLabel(file, setScan);
+      const v = r.values;
+      if (v.kcal === undefined && Object.keys(v).length < 2) {
+        setLabelNote({ tone: "bad", text: d.none });
+        return;
+      }
+      const show = (n: number | undefined) => (n === undefined ? "" : String(n));
+      setForm((f) => ({
+        ...f,
+        kcal: show(v.kcal),
+        protein: show(v.protein),
+        carbs: show(v.carbs),
+        fat: show(v.fat),
+        fiber: show(v.fiber),
+        sugar: show(v.sugar),
+        satFat: show(v.satFat),
+        sodium: show(v.sodium),
+        servingLabel: r.servingGrams ? d.serving : f.servingLabel,
+        servingGrams: r.servingGrams ? String(r.servingGrams) : f.servingGrams,
+      }));
+      const good = r.consistent && r.basisKnown;
+      setLabelNote({ tone: good ? "good" : "warn", text: !r.basisKnown ? d.noBasis : r.consistent ? (r.fromServing ? d.fromServing : d.ok) : d.check });
+    } catch (err) {
+      console.error("[label]", err);
+      setLabelNote({ tone: "bad", text: d.failed });
+    } finally {
+      setScan(null);
+    }
+  };
 
   const createFood = useMutation({
     mutationFn: () =>
@@ -563,9 +604,10 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
           carb100: num(form.carbs),
           fat100: num(form.fat),
           fiber100: num(form.fiber),
-          sugar100: 0,
-          sodium100: 0,
-          satFat100: 0,
+          sugar100: num(form.sugar),
+          sodium100: num(form.sodium),
+          satFat100: num(form.satFat),
+          barcode: newBarcode ?? undefined,
           servings:
             form.servingLabel.trim() && num(form.servingGrams) > 0
               ? [{ label: form.servingLabel.trim(), grams: num(form.servingGrams) }]
@@ -576,6 +618,8 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
       toast({ description: dict.diary.saved });
       setSelected({ food: { ...res.food, isFavorite: false }, sourceTag: "manual" });
       setForm(EMPTY_FORM);
+      setNewBarcode(null);
+      setLabelNote(null);
       void qc.invalidateQueries({ queryKey: ["foods", "search"] });
     },
     onError: () => toast({ description: dict.errors.validation, variant: "destructive" }),
@@ -601,7 +645,10 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
             )}
           </AnimatePresence>
 
-          <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="flex min-h-0 flex-1 flex-col">
+          <Tabs value={tab} onValueChange={(v) => {
+            setTab(v as TabKey);
+            if (v !== "create") setNewBarcode(null);
+          }} className="flex min-h-0 flex-1 flex-col">
             <TabsList className="grid h-auto w-full grid-cols-4">
               {(
                 [
@@ -655,7 +702,7 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
                   className="flex gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (code.trim().length >= 6) barcodeLookup.mutate(code.trim());
+                    if (code.trim().length >= 6) lookupRef.current(code.trim());
                   }}
                 >
                   <Input
@@ -680,7 +727,7 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
                   </Button>
                 </form>
 
-                {hasDetector && !camOn && (
+                {!camOn && (
                   <Button
                     variant="outline"
                     className="min-h-[44px] w-full"
@@ -710,7 +757,25 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
                   </div>
                 )}
 
-                {camError && <p className="text-xs text-destructive">{dict.errors.network}</p>}
+                {camError && <p className="text-xs text-destructive">{d.cameraError}</p>}
+
+                {missing && (
+                  <div className="rounded-xl border bg-card p-4" role="status">
+                    <p className="text-sm font-semibold">{dict.diary.barcodeNotFound}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{d.missingBody}</p>
+                    <Button
+                      className="mt-3 h-11 w-full"
+                      onClick={() => {
+                        setNewBarcode(missing);
+                        setMissing(null);
+                        setTab("create");
+                      }}
+                    >
+                      <PackagePlus className="h-4 w-4" aria-hidden />
+                      {d.addProduct}
+                    </Button>
+                  </div>
+                )}
               </div>
             </TabsContent>
 
@@ -755,6 +820,37 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
                   if (canCreate) createFood.mutate();
                 }}
               >
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-3">
+                  <p className="text-sm font-semibold">{d.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{d.body}</p>
+                  <input
+                    ref={labelInput}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      void scanLabel(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button type="button" className="mt-2.5 h-11 w-full" disabled={scan !== null} onClick={() => labelInput.current?.click()}>
+                    {scan !== null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Camera className="h-4 w-4" aria-hidden />}
+                    {scan !== null ? d.reading : d.button}
+                  </Button>
+                  {scan !== null && <Progress value={scan} className="mt-2 h-1.5" aria-label={d.reading} />}
+                  {labelNote && (
+                    <p
+                      role="status"
+                      className={cn(
+                        "mt-2 text-xs leading-relaxed",
+                        labelNote.tone === "good" ? "text-primary" : labelNote.tone === "warn" ? "text-amber-700 dark:text-amber-400" : "text-destructive"
+                      )}
+                    >
+                      {labelNote.text}
+                    </p>
+                  )}
+                </div>
+                {newBarcode && <p className="text-xs text-muted-foreground">{d.barcodeLinked.replace("{code}", newBarcode)}</p>}
                 <div className="space-y-1.5">
                   <Label htmlFor="cf-name">{dict.diary.foodName}</Label>
                   <Input
@@ -780,14 +876,17 @@ function AddFoodSheetBody({ date, mealType }: { date: string; mealType: string }
 
                 <fieldset className="space-y-1.5">
                   <legend className="text-sm font-medium">{dict.diary.macros100}</legend>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(
                       [
                         { key: "kcal", label: dict.common.kcal },
                         { key: "protein", label: dict.onboarding.protein },
                         { key: "carbs", label: dict.onboarding.carbs },
                         { key: "fat", label: dict.onboarding.fat },
+                        { key: "satFat", label: dict.diary.satFat },
+                        { key: "sugar", label: dict.diary.sugar },
                         { key: "fiber", label: dict.diary.fiber },
+                        { key: "sodium", label: `${dict.diary.sodium} (mg)` },
                       ] as const
                     ).map(({ key, label }) => (
                       <div key={key} className="space-y-1">

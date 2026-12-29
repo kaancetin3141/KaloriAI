@@ -8,11 +8,8 @@ import {
   Loader2,
   LogOut,
   Pencil,
-  Send,
   Target,
   Bell,
-  BellOff,
-  BellRing,
   Clock,
   Shield,
   HeartPulse,
@@ -31,7 +28,6 @@ import {
   Sun,
   Apple,
   Search,
-  Server,
   Palette,
   Lock,
   Watch,
@@ -85,12 +81,8 @@ import { api, ApiError } from "@/lib/api";
 import { CALORIE_FLOOR, type Goal, type ActivityLevel, type UserType, type Sex } from "@/lib/calculations";
 import { kgToLb, lbToKg } from "@/lib/units";
 import type { Locale, Dictionary } from "@/lib/i18n";
-import {
-  disablePushSubscription,
-  enablePushSubscription,
-  releasePushSubscription,
-  syncPushSubscription,
-} from "@/lib/push-client";
+import { releasePushSubscription } from "@/lib/push-client";
+import { NotificationSetup } from "@/components/kaloriai/notification-setup";
 import { isQuietMinute, minuteOfTime } from "@/lib/quiet-hours";
 import type { Reminder } from "@/lib/types";
 import { useAppStore, PREMIUM_SKINS, type MealKey, type Skin } from "@/stores/app-store";
@@ -601,11 +593,6 @@ function CustomFoodsDialog({
     </>
   );
 }
-/** iPhone/iPad'de web bildirimi yalnızca ana ekrana eklenen uygulamada çalışır */
-function isIosBrowserTab(): boolean {
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return ios && !window.matchMedia("(display-mode: standalone)").matches;
-}
 
 interface ProfileGet {
   user: { id: string; email: string; name: string | null; createdAt: string };
@@ -638,6 +625,14 @@ const DIET_LABEL_KEYS: Record<string, "vegetarian" | "vegan" | "glutenFree" | "h
 
 const REMINDER_TYPES = ["breakfast", "lunch", "dinner", "water", "weigh_in", "workout"] as const;
 type ReminderType = (typeof REMINDER_TYPES)[number];
+const REMINDER_ART: Record<ReminderType, string> = {
+  breakfast: "kahvalti",
+  lunch: "ogle",
+  dinner: "aksam",
+  water: "su",
+  weigh_in: "tarti",
+  workout: "halter",
+};
 const DEFAULT_TIMES: Record<ReminderType, string> = {
   breakfast: "08:00",
   lunch: "12:30",
@@ -679,89 +674,6 @@ export function ProfileScreen() {
   const [hpAllergies, setHpAllergies] = useState<string[]>([]);
   const [hpDiet, setHpDiet] = useState<string>("any");
   const [remOverrides, setRemOverrides] = useState<Partial<Record<ReminderType, { time?: string; enabled?: boolean }>>>({});
-  const [notifPerm, setNotifPerm] = useState<NotificationPermission | "unsupported">(() => {
-    // ProfileScreen mounts client-side only (after auth gate), safe to read here
-    if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
-    return Notification.permission;
-  });
-
-  /* ---------- web push (VAPID) ---------- */
-  const [pushState, setPushState] = useState<"checking" | "unsupported" | "blocked" | "off" | "on">("checking");
-  const [pushBusy, setPushBusy] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-        if (alive) setPushState("unsupported");
-        return;
-      }
-      if ("Notification" in window && Notification.permission === "denied") {
-        if (alive) setPushState("blocked");
-        return;
-      }
-      // "Açık" yalnızca sunucu bu cihaza gerçekten gönderebiliyorsa yazılır
-      const on = await syncPushSubscription();
-      if (alive) setPushState(on ? "on" : "off");
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const enablePush = async () => {
-    setPushBusy(true);
-    try {
-      // ÖNCE sunucuda VAPID var mı? Yoksa tarayıcıdan izin istemek anlamsız:
-      // kullanıcı izni verir, abonelik oluşur ama hiçbir bildirim gönderilemez.
-      const keyRes = await api<{ publicKey: string | null }>("/api/push");
-      if (!keyRes.publicKey) throw new Error("push-not-configured");
-      if ("Notification" in window && Notification.permission === "default") {
-        const perm = await Notification.requestPermission();
-        setNotifPerm(perm);
-        if (perm !== "granted") {
-          setPushState(perm === "denied" ? "blocked" : "off");
-          return;
-        }
-      }
-      await enablePushSubscription(keyRes.publicKey);
-      setPushState("on");
-      toast({ description: dict.profile.pushOn });
-    } catch (err) {
-      // VAPID anahtarları sunucuda yoksa genel "hata" yerine ne yapılacağını söyle
-      if (err instanceof Error && err.message.includes("push-not-configured")) {
-        toast({ description: dict.profile.pushNotConfigured, variant: "destructive" });
-      } else {
-        toast({ description: dict.common.error, variant: "destructive" });
-      }
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
-  const disablePush = async () => {
-    setPushBusy(true);
-    try {
-      await disablePushSubscription();
-      setPushState("off");
-      toast({ description: dict.profile.pushOff });
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
-  const testPush = async () => {
-    setPushBusy(true);
-    try {
-      const res = await api<{ sent: number }>("/api/push", { method: "PUT" });
-      toast({ description: res.sent > 0 ? dict.profile.pushTestSent : dict.profile.pushTestNone });
-    } catch {
-      toast({ description: dict.common.error, variant: "destructive" });
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
   /* ---------- fitness integrations (Apple Health import) ---------- */
   interface IntegrationPreview {
     massDays: number;
@@ -1034,7 +946,7 @@ export function ProfileScreen() {
           </div>
         </CardContent>
         <Separator />
-        <CardContent className="p-4 grid grid-cols-2 gap-2.5">
+        <CardContent className="p-4 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2">
           <Button variant="outline" className="min-h-[44px]" onClick={() => setTargetsOpen(true)}>
             <Target className="h-4 w-4" aria-hidden />
             {dict.profile.editTargets}
@@ -1565,127 +1477,7 @@ export function ProfileScreen() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {/* Browser notification permission */}
-          <div className="flex flex-col gap-3 rounded-xl border border-dashed bg-accent/30 p-3 sm:flex-row sm:items-center">
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card"
-              aria-hidden
-            >
-              {notifPerm === "granted" ? (
-                <BellRing className="h-4 w-4 text-primary" />
-              ) : notifPerm === "denied" ? (
-                <BellOff className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <Bell className="h-4 w-4 text-muted-foreground" />
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">
-                {notifPerm === "granted"
-                  ? dict.profile.notificationsOn
-                  : notifPerm === "denied"
-                    ? dict.profile.notificationsBlocked
-                    : notifPerm === "unsupported"
-                      ? dict.profile.notificationsTest
-                      : dict.profile.notificationsEnable}
-              </p>
-              <p className="truncate text-[11px] text-muted-foreground">{dict.profile.reminders}</p>
-            </div>
-            {notifPerm === "default" && (
-              <Button
-                size="sm"
-                className="min-h-[36px] w-full shrink-0 justify-center sm:ml-auto sm:w-auto"
-                onClick={async () => {
-                  try {
-                    const perm = await Notification.requestPermission();
-                    setNotifPerm(perm);
-                    if (perm === "granted") {
-                      new Notification("KaloriAI", { body: dict.profile.notificationsOn });
-                    }
-                  } catch {
-                    /* ignore */
-                  }
-                }}
-              >
-                <BellRing className="h-3.5 w-3.5" aria-hidden />
-                {dict.profile.notificationsEnable}
-              </Button>
-            )}
-            {notifPerm === "granted" && (
-              <Badge variant="outline" className="shrink-0 gap-1 border-primary/40 bg-primary/5 text-primary">
-                <BadgeCheck className="h-3 w-3" aria-hidden />
-                ON
-              </Badge>
-            )}
-          </div>
-          {/* Web push — background notifications (VAPID) */}
-          <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3 sm:flex-row sm:items-center">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card" aria-hidden>
-              {pushState === "on" ? (
-                <Send className="h-4 w-4 text-primary" />
-              ) : pushState === "blocked" || pushState === "unsupported" ? (
-                <BellOff className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <Send className="h-4 w-4 text-muted-foreground" />
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className={`text-sm font-medium ${pushState === "unsupported" ? "" : "truncate"}`}>
-                {pushState === "on"
-                  ? dict.profile.pushOn
-                  : pushState === "unsupported"
-                    ? isIosBrowserTab()
-                      ? dict.profile.pushIosInstall
-                      : dict.profile.pushUnsupported
-                    : pushState === "blocked"
-                      ? dict.profile.notificationsBlocked
-                      : dict.profile.pushOff}
-              </p>
-              <p className="truncate text-[11px] text-muted-foreground">{dict.profile.pushSub}</p>
-            </div>
-            {pushState === "checking" ? (
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
-            ) : pushState === "off" ? (
-              <Button
-                size="sm"
-                className="min-h-[36px] w-full shrink-0 justify-center sm:ml-auto sm:w-auto"
-                onClick={enablePush}
-                disabled={pushBusy}
-              >
-                {pushBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <BellRing className="h-3.5 w-3.5" aria-hidden />}
-                {dict.profile.pushEnable}
-              </Button>
-            ) : pushState === "on" ? (
-              <div className="flex w-full shrink-0 items-center gap-1.5 sm:ml-auto sm:w-auto">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="min-h-[36px] flex-1 justify-center gap-1.5 sm:flex-none"
-                  onClick={testPush}
-                  disabled={pushBusy}
-                >
-                  {pushBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Send className="h-3.5 w-3.5" aria-hidden />}
-                  {dict.profile.pushTest}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-[36px] shrink-0 text-muted-foreground hover:text-destructive"
-                  onClick={disablePush}
-                  disabled={pushBusy}
-                  aria-label={dict.profile.pushDisable}
-                >
-                  <BellOff className="h-3.5 w-3.5" aria-hidden />
-                </Button>
-              </div>
-            ) : null}
-          </div>
-          {pushState === "on" && (
-            <p className="flex items-start gap-1.5 rounded-lg bg-primary/[0.06] px-3 py-2 text-[11px] leading-snug text-primary">
-              <Server className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-              <span>{dict.profile.pushServerHint}</span>
-            </p>
-          )}
+          <NotificationSetup />
           {remindersQ.isLoading ? (
             <div className="space-y-2" aria-busy>
               <Skeleton className="h-12 w-full rounded-xl" />
@@ -1697,6 +1489,7 @@ export function ProfileScreen() {
               const rem = remFor(t);
               return (
                 <div key={t} className="flex items-center gap-3 rounded-xl border p-3">
+                  <img src={`/art/${REMINDER_ART[t]}.webp`} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0" />
                   <Label htmlFor={`rem-${t}`} className="flex-1 flex-col items-start gap-0 text-sm cursor-pointer">
                     {dict.profile.reminderTypes[t]}
                     {rem.enabled && rem.time && isQuietMinute(minuteOfTime(rem.time)) && (

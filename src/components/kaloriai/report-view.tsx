@@ -1,5 +1,6 @@
 "use client";
 
+import { isMood, MoodFace } from "@/components/kaloriai/mood-face";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -66,15 +67,6 @@ interface ReportData {
   };
   unitSystem?: string | null;
 }
-
-/** Mood emoji map — mirrors journal-card.tsx */
-const MOOD_EMOJI: Record<string, string> = {
-  great: "🤩",
-  good: "🙂",
-  okay: "😐",
-  low: "😕",
-  bad: "😣",
-};
 
 /** Clean inline-number cell for the print table */
 function Cell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -239,9 +231,7 @@ export function ReportView({ open, onClose }: { open: boolean; onClose: () => vo
                           <Cell>{d.kcal ? d.fat : "—"}</Cell>
                           <Cell>{d.waterMl || "—"}</Cell>
                           <Cell>{d.burned || "—"}</Cell>
-                          <Cell aria-label={d.mood ?? undefined}>
-                            {d.mood && MOOD_EMOJI[d.mood] ? MOOD_EMOJI[d.mood] : "—"}
-                          </Cell>
+                          <Cell>{isMood(d.mood) ? <MoodFace mood={d.mood} label={dict.journal[d.mood]} className="mx-auto h-5 w-5" /> : "—"}</Cell>
                         </tr>
                       ))}
                     </tbody>

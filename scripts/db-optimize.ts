@@ -26,16 +26,16 @@ const raw = new Database(dbPath);
 console.log("journal_mode:", raw.query("PRAGMA journal_mode = WAL").get());
 raw.query("PRAGMA wal_checkpoint(TRUNCATE)").run();
 raw.query("PRAGMA optimize").run();
-console.log("PRAGMA optimize + WAL checkpoint: ✓");
+console.log("PRAGMA optimize + WAL checkpoint: [+]");
 
 raw.close();
 
 const vacuum = new Database(dbPath);
 vacuum.query("VACUUM").run();
 vacuum.close();
-console.log(`VACUUM: ✓ — son boyut ${sizeOf(dbPath)}`);
+console.log(`VACUUM: [+] — son boyut ${sizeOf(dbPath)}`);
 
 const check = new Database(dbPath, { readonly: true });
 console.log("integrity:", check.query("PRAGMA integrity_check").get());
 check.close();
-console.log("✅ Bakım tamam");
+console.log("[+] Bakım tamam");

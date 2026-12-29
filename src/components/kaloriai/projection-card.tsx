@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, Info, TrendingDown, TrendingUp, Trophy, AlertTriangle } from "lucide-react";
+import { CalendarClock, Info, TrendingDown, TrendingUp, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -129,9 +129,7 @@ export function ProjectionCard() {
 
         {projection.status === "reached" && (
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-chart-2/10 text-chart-2" aria-hidden>
-              <Trophy className="h-6 w-6" />
-            </span>
+            <img src="/art/kupa.webp" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
             <p className="text-sm font-medium">{dict.progress.projectionGoalReached}</p>
           </div>
         )}
