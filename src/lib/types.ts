@@ -88,6 +88,8 @@ export interface Profile {
   onboarded?: boolean;
   trainingDayTarget?: boolean;
   carbCycling?: boolean;
+  /** virgülle ayrılmış ders kimlikleri */
+  lessonsDone?: string;
 }
 
 export interface DiaryResponse {

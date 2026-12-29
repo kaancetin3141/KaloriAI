@@ -78,6 +78,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api, ApiError } from "@/lib/api";
+import { clearQueueOf, clearSavedResponses } from "@/lib/offline";
 import { CALORIE_FLOOR, type Goal, type ActivityLevel, type UserType, type Sex } from "@/lib/calculations";
 import { kgToLb, lbToKg } from "@/lib/units";
 import type { Locale, Dictionary } from "@/lib/i18n";
@@ -895,6 +896,8 @@ export function ProfileScreen() {
     mutationFn: () => api("/api/account/delete", { method: "DELETE" }),
     onSuccess: () => {
       setDeleteConfirm(false);
+      void clearSavedResponses();
+      clearQueueOf(user!.id);
       setUser(null);
       setTab("today");
     },
@@ -1664,6 +1667,7 @@ export function ProfileScreen() {
               } catch {
                 /* session already gone — continue to local clear */
               }
+              await clearSavedResponses();
               setUser(null);
             }}
           >

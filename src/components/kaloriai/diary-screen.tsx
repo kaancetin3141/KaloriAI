@@ -14,6 +14,7 @@ import {
   CalendarRange,
   ChefHat,
   Camera,
+  CloudUpload,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -68,6 +69,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { DEFAULT_MEAL_TYPES, waterTargetMl, type MealType } from "@/lib/calculations";
 import { ApiError, api } from "@/lib/api";
+import { isPendingItem } from "@/lib/offline";
 import { cn } from "@/lib/utils";
 import { useAppStore, mealLabel as mealLabelOf } from "@/stores/app-store";
 import type { DiaryResponse, LogItem, MealLog } from "@/lib/types";
@@ -130,18 +132,29 @@ function MacroBar({
 
 function ItemRow({ item, onEdit }: { item: LogItem; onEdit: () => void }) {
   const { dict } = useAppStore();
-  const SourceIcon =
-    item.source === "ai" ? Camera : item.source === "barcode" ? ScanLine : item.source === "quick_add" ? Zap : null;
+  const pending = isPendingItem(item.id);
+  const SourceIcon = pending
+    ? CloudUpload
+    : item.source === "ai"
+      ? Camera
+      : item.source === "barcode"
+        ? ScanLine
+        : item.source === "quick_add"
+          ? Zap
+          : null;
   return (
     <div className="flex items-center gap-2">
       <button
         type="button"
         onClick={onEdit}
         className="kai-pressable -mx-1 flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left"
-        aria-label={`${item.name} — ${dict.common.edit}`}
+        aria-label={`${item.name}${pending ? ` (${dict.offline.pendingItem})` : ""} — ${dict.common.edit}`}
       >
         {SourceIcon ? (
-          <SourceIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <SourceIcon
+            className={cn("h-3.5 w-3.5 shrink-0", pending ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}
+            aria-hidden
+          />
         ) : (
           <span className="h-3.5 w-3.5 shrink-0" aria-hidden />
         )}

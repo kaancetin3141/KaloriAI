@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { getDict, type Dictionary, type Locale } from "@/lib/i18n";
+import { useOffline } from "@/lib/offline";
 
 export type Tab = "today" | "diary" | "progress" | "training" | "profile";
 
@@ -124,6 +125,7 @@ export const useAppStore = create<AppState>((set) => ({
       window.localStorage.setItem("kaloriai_locale", locale);
       document.documentElement.lang = locale;
     }
+    useOffline.setState({ uid: u?.id ?? null });
     set((s) => ({
       user: u,
       locale,

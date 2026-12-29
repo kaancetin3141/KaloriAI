@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { useAppStore, getStoredSkin } from "@/stores/app-store";
 import { api } from "@/lib/api";
+import { clearSavedResponses } from "@/lib/offline";
 import type { MealNames, SessionUser } from "@/stores/app-store";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+          // Bağlantı yokken de çalışsın: istekler api() içinde telefondaki kopyaya ve sıraya düşer
+          queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false, networkMode: "always", refetchOnReconnect: true },
+          mutations: { networkMode: "always" },
         },
       })
   );
@@ -31,6 +34,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     useAppStore.getState().hydrateGuidedSession();
     api<{ user: SessionUser | null; mealNames?: MealNames | null }>("/api/auth/me")
       .then((res) => {
+        if (!res.user) void clearSavedResponses();
         setUser(res.user);
         setMealNames(res.mealNames ?? null);
       })

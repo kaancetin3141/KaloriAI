@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useAppStore } from "@/stores/app-store";
 import { AuthScreen } from "@/components/kaloriai/auth-screen";
@@ -34,22 +35,16 @@ function TabSkeleton() {
   );
 }
 
-const DiaryScreen = dynamic(
-  () => import("@/components/kaloriai/diary-screen").then((m) => ({ default: m.DiaryScreen })),
-  { loading: () => <TabSkeleton /> }
-);
-const ProgressScreen = dynamic(
-  () => import("@/components/kaloriai/progress-screen").then((m) => ({ default: m.ProgressScreen })),
-  { loading: () => <TabSkeleton /> }
-);
-const TrainingScreen = dynamic(
-  () => import("@/components/kaloriai/training-screen").then((m) => ({ default: m.TrainingScreen })),
-  { loading: () => <TabSkeleton /> }
-);
-const ProfileScreen = dynamic(
-  () => import("@/components/kaloriai/profile-screen").then((m) => ({ default: m.ProfileScreen })),
-  { loading: () => <TabSkeleton /> }
-);
+// Tek import noktası: ön yükleme ile dynamic aynı paketi kullansın (ayrı yazılınca derleyici iki farklı paket üretiyor)
+const loadDiary = () => import("@/components/kaloriai/diary-screen").then((m) => ({ default: m.DiaryScreen }));
+const loadProgress = () => import("@/components/kaloriai/progress-screen").then((m) => ({ default: m.ProgressScreen }));
+const loadTraining = () => import("@/components/kaloriai/training-screen").then((m) => ({ default: m.TrainingScreen }));
+const loadProfile = () => import("@/components/kaloriai/profile-screen").then((m) => ({ default: m.ProfileScreen }));
+
+const DiaryScreen = dynamic(loadDiary, { loading: () => <TabSkeleton /> });
+const ProgressScreen = dynamic(loadProgress, { loading: () => <TabSkeleton /> });
+const TrainingScreen = dynamic(loadTraining, { loading: () => <TabSkeleton /> });
+const ProfileScreen = dynamic(loadProfile, { loading: () => <TabSkeleton /> });
 // AI Koç çekmecesi: açılış anında yüklenir (ilk boyamaya girmez)
 const CoachDrawer = dynamic(
   () => import("@/components/kaloriai/coach-drawer").then((m) => ({ default: m.CoachDrawer })),
@@ -58,6 +53,16 @@ const CoachDrawer = dynamic(
 
 export default function Home() {
   const { user, authChecked, tab } = useAppStore();
+  const ready = Boolean(user?.onboarded);
+
+  // Diğer sekmelerin kodu boş anda iner: geçiş hızlanır, internetsiz de açılırlar
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => {
+      void Promise.allSettled([loadDiary(), loadProgress(), loadTraining(), loadProfile()]);
+    }, 3000);
+    return () => window.clearTimeout(t);
+  }, [ready]);
 
   if (!authChecked) {
     return (

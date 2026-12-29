@@ -23,6 +23,8 @@ Fotoğraf çek, kalorini bil. Yemek fotoğrafını AI analiz eder, kullanıcı d
 | **Gıda veritabanı** | 101 Türk yemeği (seed, doğrulanmış), Open Food Facts **canlı API** (arama + barkod), özel gıda oluşturma, favoriler, sık yenilenler öğrenmesi |
 | **Barkod** | Kamerayla okutma iPhone dahil her tarayıcıda (`BarcodeDetector` yoksa cihazda zxing-wasm, `public/barcode`), bulunamayan ürünü barkoduyla ekleme |
 | **Etiket okuma** | Besin tablosunun fotoğrafı cihazda okunur (Tesseract.js, `public/ocr`), 100 g değerleri formu doldurur ve kaloriyle tutarlılığı denetlenir; fotoğraf cihazdan çıkmaz |
+| **İnternetsiz kullanım** | Bağlantı yokken uygulama açılır, telefondaki son veriler görünür ve katalogda arama yapılır. Yemek, su, antrenman ve ölçüm kayıtları sırada bekler, bağlantı gelince bir kez gönderilir (`src/lib/offline.ts`, `Idempotency-Key`) |
+| **Beslenme dersleri** | 16 kısa ders: 3 kart, 1 soru, kaynak bağlantısı. Sıradaki ders son 7 günün lif ve proteinine ve diyete göre seçilir (`src/lib/lessons.ts`) |
 | **Bildirimler** | Öğün, su, tartılma ve antrenman hatırlatıcıları (Web Push). VAPID anahtarı `.env`'de yoksa bir kez üretilip veritabanında saklanır. iPhone'da uygulama ana ekrana eklenmiş olmalı. Durum: `/api/health` → `push` |
 | **Su takibi** | Kiloya göre hedef (35 ml/kg), bardak ekleme, hazır porsiyonlar (200/330/500 ml) + özel miktar, optimistik UI |
 | **Sporcu modu** | Antrenman kaydı (MET bazlı kalori, 10 tür), antrenman/dinlenme günü hedefleri, karbonhidrat döngüsü, protein dağılımı (0.4 g/kg/öğün), antrenman öncesi/sonrası öneriler, vücut ölçümleri, kilo trendi |
@@ -87,7 +89,7 @@ bun run dev
 1. **Google/Apple OAuth** — sağlayıcı anahtarları olmadığından kapsam dışı; şema/oturum yapısı hazır
 2. **RevenueCat gerçek entegrasyonu** — mevcut abonelik simülasyonu; webhook hazır model
 3. **USDA FoodData Central** — `USDA_API_KEY` ile eklenebilir (ara kaynak)
-4. **Çevrimdışı kuyruk** — hizmet çalışanıyla offline-first defter
+4. **Çevrimdışı kapsam** — kayıtlı öğeyi düzenleme/silme, şablon ve kopyalama hâlâ bağlantı ister
 5. **E2E/unit test paketi + CI** — hesaplama fonksiyonları saf ve test'e hazır
 6. **PDF rapor** — şu an CSV/JSON; PDF için sunucu tarafı render eklenecek
 

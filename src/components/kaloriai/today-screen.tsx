@@ -69,6 +69,7 @@ import {
 /** Uygulama saat diliminde "bugün" — sunucu gruplamasıyla aynı gün (TZ tutarlı). */
 import { appToday, appDaysAgoStr } from "@/lib/tz";
 import { NotificationSetup } from "@/components/kaloriai/notification-setup";
+import { LessonCard } from "@/components/kaloriai/lesson-card";
 import { WeekBudgetCard } from "@/components/kaloriai/week-budget-card";
 import { GapsCard } from "@/components/kaloriai/gaps-card";
 import { ProteinNudgeCard } from "@/components/kaloriai/protein-nudge-card";
@@ -783,6 +784,15 @@ export function TodayScreen() {
             })}
           </div>
         </Card>
+      </motion.div>
+
+      <motion.div {...fade(4)}>
+        <LessonCard
+          lessonsDone={d.profile?.lessonsDone}
+          byDate={summaryQ.data?.byDate ?? []}
+          proteinTarget={targets?.protein ?? 0}
+          diet={d.profile?.dietPreference}
+        />
       </motion.div>
 
       {/* Water */}

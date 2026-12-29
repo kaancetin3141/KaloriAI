@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Camera, ChartLine, Dumbbell, Loader2, RotateCcw, Soup, Sparkles, TrendingDown, Zap } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 import { api, ApiError } from "@/lib/api";
+import { clearSavedResponses } from "@/lib/offline";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -306,6 +307,8 @@ export function AuthScreen() {
   }
 
   async function afterAuth() {
+    // Önceki hesabın telefonda kalan verisi yeni hesaba görünmesin
+    await clearSavedResponses();
     const res = await api<MeResponse>("/api/auth/me");
     // Login 200 döndü ama çerez tarayıcı tarafından reddedildiyse (ör. çapraz-site
     // iframe + katı çerez politikası) sessizce kutuda kalma yerine net hata ver.

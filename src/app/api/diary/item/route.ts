@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { itemPatch } from "@/lib/calculations";
 
 const patchSchema = z.object({
   grams: z.number().min(0.1).max(5000).optional(),
@@ -26,22 +27,7 @@ export async function PATCH(req: Request) {
     });
     if (!item) throw new ApiError("NOT_FOUND", 404);
 
-    const data: Record<string, number> = {};
-    if (parsed.data.grams != null && item.grams > 0) {
-      const scale = parsed.data.grams / item.grams;
-      data.grams = parsed.data.grams;
-      data.kcal = Math.round(item.kcal * scale * 10) / 10;
-      data.protein = Math.round(item.protein * scale * 10) / 10;
-      data.carbs = Math.round(item.carbs * scale * 10) / 10;
-      data.fat = Math.round(item.fat * scale * 10) / 10;
-      data.fiber = Math.round((item.fiber ?? 0) * scale * 10) / 10;
-      data.sugar = Math.round((item.sugar ?? 0) * scale * 10) / 10;
-      data.sodium = Math.round((item.sodium ?? 0) * scale * 10) / 10;
-      data.satFat = Math.round((item.satFat ?? 0) * scale * 10) / 10;
-    }
-    for (const [k, v] of Object.entries(parsed.data)) {
-      if (k !== "grams" && v != null) data[k] = v;
-    }
+    const data = itemPatch(item, parsed.data);
     const updated = await db.mealLogItem.update({ where: { id }, data });
     return Response.json({ ok: true, item: updated });
   } catch (e) {
