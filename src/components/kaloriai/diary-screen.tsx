@@ -75,6 +75,7 @@ import { AddFoodSheet } from "@/components/kaloriai/add-food-sheet";
 import { PlannerDialog } from "@/components/kaloriai/planner-dialog";
 import { RecipeDialog } from "@/components/kaloriai/recipe-dialog";
 import { WeeklyPlannerDialog } from "@/components/kaloriai/weekly-planner-dialog";
+import { VitaminsCard } from "@/components/kaloriai/vitamins-card";
 import { MicronutrientsCard } from "@/components/kaloriai/micros-card";
 import { PlantsCard } from "@/components/kaloriai/plants-card";
 import { RecipeLibraryDialog } from "@/components/kaloriai/recipe-library-dialog";
@@ -676,6 +677,9 @@ export function DiaryScreen() {
 
       {/* ---------- Micronutrients ---------- */}
       <MicronutrientsCard totals={totals} targets={targets} index={1} />
+
+      {/* ---------- Vitamins & minerals ---------- */}
+      <VitaminsCard date={date} stamp={data.logs.flatMap((l) => l.items.map((it) => `${it.id}:${it.grams}`)).join()} />
 
       {/* ---------- Fruit & veg ---------- */}
       <PlantsCard grams={data.plantGrams ?? 0} />

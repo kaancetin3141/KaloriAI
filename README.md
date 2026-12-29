@@ -18,6 +18,7 @@ Fotoğraf çek, kalorini bil. Yemek fotoğrafını AI analiz eder, kullanıcı d
 | **Tarif kitaplığı** | 27 hazır tarif (`src/lib/recipe-library.ts`); besin değeri, diyet ve alerjen malzemeden hesaplanır, profildeki diyet/alerjene uymayanlar gizlenir. Adım adım pişirme ekranı, zamanlayıcı, alışveriş listesi, tek dokunuşla deftere ekleme |
 | **Besin notu** | Yiyecek aramasında A–E notu ve nedenleri (`src/lib/food-score.ts`, uygulamanın kendi ölçeği) |
 | **Meyve-sebze ve haftalık bütçe** | Günde 5 porsiyon takibi; Pazartesi–Pazar kalori dengesi, öneri hedefin ±%10'unu ve güvenli alt sınırı aşmaz |
+| **Vitamin ve mineraller** | 10 değer (A, C, D, B12, folat, kalsiyum, demir, magnezyum, potasyum, çinko), gün ve 7 gün ortalaması, kaynak yiyecekler ve diyete uyan öneriler. 228 yiyecek USDA SR28 ile eşlendi (`scripts/micronutrients`), günlük ihtiyaçlar EFSA. Paketli ürünler hesaba katılmaz, kapsam yüzdesi gösterilir |
 | **Nereden geliyor?** | Kalori, protein, lif, şeker, sodyum ve doymuş yağa en çok katkı yapan yiyecekler |
 | **Gıda veritabanı** | 101 Türk yemeği (seed, doğrulanmış), Open Food Facts **canlı API** (arama + barkod), özel gıda oluşturma, favoriler, sık yenilenler öğrenmesi |
 | **Barkod** | Kamerayla okutma iPhone dahil her tarayıcıda (`BarcodeDetector` yoksa cihazda zxing-wasm, `public/barcode`), bulunamayan ürünü barkoduyla ekleme |
