@@ -2,12 +2,11 @@
 # ============================================================
 # deploy/kaloriai-push-kur.sh — KaloriAI arka plan bildirimleri (Web Push)
 # ------------------------------------------------------------
-# Sorun: uygulama kodu push için hazır, ama sunucuda VAPID anahtarları
-# tanımlı değilse `web-push` HİÇBİR bildirim gönderemez:
-#   - /api/push → { publicKey: null }
-#   - subscribe → PUSH_NOT_CONFIGURED (503)
-#   - sendPushToUser → sessizce { sent: 0 }
-# Bu yüzden "arka plan bildirimleri" telefondaki uygulama kapalıyken çalışmıyordu.
+# İSTEĞE BAĞLI. Uygulama artık .env'de anahtar yoksa VAPID çiftini kendisi
+# üretip veritabanında saklar; bildirimler için bu script gerekmez. Anahtarları
+# .env'de tutmak ya da dakikalık cron yedeği kurmak isteyenler içindir.
+# DİKKAT: yeni anahtar üretmek, önceden açılmış cihaz aboneliklerini geçersiz
+# kılar; o cihazlarda bildirimlerin yeniden açılması gerekir.
 #
 # Bu script:
 #   1) VAPID anahtar çiftini üretir (yoksa) ve .env'e işler (idempotent blok)
@@ -43,7 +42,7 @@ durum() {
   local pub
   pub=$(env_get VAPID_PUBLIC_KEY)
   if [[ -n "$pub" ]]; then ok "VAPID açık anahtarı: ${pub:0:24}…"
-  else warn "VAPID anahtarı YOK (.env) — push gönderilemez"; fi
+  else info "VAPID anahtarı .env içinde yok; uygulama veritabanındaki kendi anahtarını kullanır"; fi
   [[ -n "$(env_get VAPID_PRIVATE_KEY)" ]] && ok "VAPID özel anahtarı tanımlı" || warn "VAPID özel anahtarı YOK"
   local json
   json=$(curl -s -m 10 -H "x-cron-secret: $(env_get CRON_SECRET)" "http://127.0.0.1:$PORT/api/push/cron" 2>/dev/null || true)

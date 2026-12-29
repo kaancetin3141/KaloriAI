@@ -858,7 +858,7 @@ function ExerciseCard({ ex, exIdx, group, canSuperset, dict, onRemove, onAddSet,
         <span>{dict.guided.weight} ({dict.common.kg})</span>
         <span>{dict.guided.reps}</span>
         <span className="text-center">{dict.guided.rir}</span>
-        <span className="text-center">✓</span>
+        <span className="flex justify-center"><Check className="h-3 w-3" /></span>
       </div>
 
       <div className="px-3 pb-2 space-y-1.5">

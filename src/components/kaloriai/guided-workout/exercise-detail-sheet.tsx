@@ -8,7 +8,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { Trophy, History as HistoryIcon, TrendingUp, Layers, Loader2 } from "lucide-react";
+import { Trophy, History as HistoryIcon, TrendingUp, Layers, Loader2, Star } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppStore } from "@/stores/app-store";
@@ -82,7 +82,8 @@ export function ExerciseDetailSheet({ exerciseKey, name, onOpenChange }: Props) 
             )}
           </SheetTitle>
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            {cat ? (dict.guided.equipment[cat.equipment] + (cat.compound ? " · ★ " + dict.guided.detail.curve : "")) : dict.guided.custom}
+            {cat ? dict.guided.equipment[cat.equipment] : dict.guided.custom}
+            {cat?.compound && <><Star className="h-3 w-3 fill-current" aria-hidden />{dict.guided.detail.curve}</>}
             {isCustom && <span className="text-[10px]">({dict.guided.detail.noData})</span>}
           </p>
         </SheetHeader>

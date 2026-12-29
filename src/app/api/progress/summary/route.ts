@@ -50,6 +50,7 @@ export async function GET(req: Request) {
         fat: Math.round(sum((i) => i.fat)),
         fiber: Math.round(sum((i) => i.fiber)),
         burned: workouts.filter((w) => w.date === d).reduce((a, w) => a + w.calories, 0),
+        addedBurned: workouts.filter((w) => w.date === d && w.addedToTarget).reduce((a, w) => a + w.calories, 0),
         waterMl: water.find((w) => w.date === d)?.ml ?? 0,
       };
     });

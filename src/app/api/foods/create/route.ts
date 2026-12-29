@@ -14,6 +14,7 @@ const schema = z.object({
   sugar100: z.number().min(0).max(100).default(0),
   sodium100: z.number().min(0).max(10000).default(0),
   satFat100: z.number().min(0).max(100).default(0),
+  barcode: z.string().regex(/^\d{6,14}$/).optional(),
   servings: z
     .array(z.object({ label: z.string().min(1).max(40), grams: z.number().min(1).max(2000) }))
     .max(5)

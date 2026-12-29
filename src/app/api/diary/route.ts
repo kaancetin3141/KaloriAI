@@ -2,6 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
 import { appToday } from "@/lib/tz";
+import { plantGramsOf } from "@/lib/plants";
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
       },
       { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0, satFat: 0 }
     );
+    const plantGrams = logs.reduce((a, l) => a + l.items.reduce((b, it) => b + plantGramsOf(it), 0), 0);
     const burned = workouts.reduce((a, w) => a + w.calories, 0);
     const addedBurned = workouts.filter((w) => w.addedToTarget).reduce((a, w) => a + w.calories, 0);
 
@@ -62,6 +64,7 @@ export async function GET(req: Request) {
         sodium: Math.round(totals.sodium),
         satFat: Math.round(totals.satFat),
       },
+      plantGrams: Math.round(plantGrams),
       targets,
       burned,
       addedBurned,

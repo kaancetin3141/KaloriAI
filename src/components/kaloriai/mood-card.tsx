@@ -6,20 +6,11 @@ import { HeartPulse, SmilePlus, TrendingUp } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAppStore } from "@/stores/app-store";
 import type { Dictionary } from "@/lib/i18n";
+import { MoodFace, type Mood } from "@/components/kaloriai/mood-face";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-
-type Mood = "great" | "good" | "okay" | "low" | "bad";
-
-const MOOD_EMOJI: Record<Mood, string> = {
-  great: "🤩",
-  good: "🙂",
-  okay: "😐",
-  low: "😕",
-  bad: "😣",
-};
 
 const MOOD_BAR: Record<Mood, string> = {
   great: "bg-emerald-500",
@@ -165,7 +156,7 @@ export function MoodCard() {
                     mood ? MOOD_RING[mood] : "border-dashed border-border ring-transparent opacity-60"
                   )}
                 >
-                  {mood ? <span aria-hidden>{MOOD_EMOJI[mood]}</span> : <span aria-hidden className="h-1 w-1 rounded-full bg-muted-foreground/40" />}
+                  {mood ? <MoodFace mood={mood} className="h-6 w-6" /> : <span aria-hidden className="h-1 w-1 rounded-full bg-muted-foreground/40" />}
                 </span>
               ))}
             </div>
@@ -179,7 +170,7 @@ export function MoodCard() {
                 const count = statsQ.data?.moodCounts[m] ?? 0;
                 return (
                   <div key={m} className="flex items-center gap-2">
-                    <span className="w-6 text-center text-sm" aria-hidden>{MOOD_EMOJI[m]}</span>
+                    <MoodFace mood={m} className="h-6 w-6" />
                     <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">{dict.journal[m]}</span>
                     <div
                       className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"

@@ -53,7 +53,7 @@ const orphanChecks: [string, string][] = [
 let orphanTotal = 0;
 for (const [label, sql] of orphanChecks) {
   const n = (q1(sql) as { n: number }).n;
-  if (n > 0) { console.log(`❌ ${label}: ${n} orphans`); orphanTotal += n; }
+  if (n > 0) { console.log(`[x] ${label}: ${n} orphans`); orphanTotal += n; }
 }
 if (orphanTotal === 0) console.log("OK — 0 orphans across all 24 relations");
 
@@ -93,4 +93,4 @@ console.log("\n=== 10. FILE SIZE ===");
 console.log(db.query("PRAGMA page_count").get(), db.query("PRAGMA page_size").get());
 
 db.close();
-console.log("\n✅ DB check complete");
+console.log("\n[+] DB check complete");

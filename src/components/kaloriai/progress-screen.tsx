@@ -32,7 +32,6 @@ import {
   Loader2,
   Camera,
   Share2,
-  Trophy,
   X,
   Sparkles,
   AlertTriangle,
@@ -56,6 +55,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, ApiError } from "@/lib/api";
 import { runAiJob } from "@/lib/ai-client";
+import { ContributorsCard } from "@/components/kaloriai/contributors-card";
 import { MacroDonutCard } from "@/components/kaloriai/macro-donut-card";
 import { movingAverage, waterTargetMl } from "@/lib/calculations";
 import { kgToLb, lbToKg, CM_PER_IN } from "@/lib/units";
@@ -493,9 +493,7 @@ export function ProgressScreen() {
         >
           <GoalConfetti />
           <div className="relative flex items-start gap-3">
-            <div className="h-11 w-11 shrink-0 rounded-xl bg-amber-500/20 flex items-center justify-center" aria-hidden>
-              <Trophy className="h-6 w-6 text-amber-500" />
-            </div>
+            <img src="/art/kupa.webp" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-base font-bold">{dict.progress.goalReached}</p>
               <p className="text-sm text-muted-foreground">{dict.progress.goalReachedSub}</p>
@@ -643,6 +641,9 @@ export function ProgressScreen() {
 
           {/* Makro kalori payı donut — ortalama dağılım */}
           <MacroDonutCard summary={summary} />
+
+          {/* Hangi yiyecek ne kadar katkı yapıyor? */}
+          <ContributorsCard days={days} />
         </>
       )}
 

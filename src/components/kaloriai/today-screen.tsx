@@ -68,6 +68,8 @@ import {
 
 /** Uygulama saat diliminde "bugün" — sunucu gruplamasıyla aynı gün (TZ tutarlı). */
 import { appToday, appDaysAgoStr } from "@/lib/tz";
+import { NotificationSetup } from "@/components/kaloriai/notification-setup";
+import { WeekBudgetCard } from "@/components/kaloriai/week-budget-card";
 import { GapsCard } from "@/components/kaloriai/gaps-card";
 import { ProteinNudgeCard } from "@/components/kaloriai/protein-nudge-card";
 import { ZenScoreCard } from "@/components/kaloriai/zen-score-card";
@@ -122,7 +124,7 @@ function computeGrade(
     { icon: Beef, label: "gradeProtein", value: `${Math.round(t.protein)}/${Math.round(proteinTarget)}g`, ok: pRatio >= 0.7 },
     { icon: Wheat, label: "gradeFiber", value: `${Math.round(t.fiber)}/${Math.round(fiberTarget)}g`, ok: fRatio >= 0.5 },
     { icon: GlassWater, label: "gradeWater", value: `${d.waterMl}/${waterTarget}ml`, ok: wRatio >= 0.4 },
-    { icon: ShieldAlert, label: "gradeLimits", value: maxOver > 1 ? `+%${Math.round((maxOver - 1) * 100)}` : "✓", ok: maxOver <= 1 },
+    { icon: ShieldAlert, label: "gradeLimits", value: maxOver > 1 ? `+%${Math.round((maxOver - 1) * 100)}` : "OK", ok: maxOver <= 1 },
   ];
   return { grade, score, rows, tone };
 }
@@ -160,7 +162,7 @@ function GradeChip({ grade, dict }: { grade: NonNullable<ReturnType<typeof compu
                 aria-hidden
                 className={cn("ml-1 h-2 w-2 shrink-0 rounded-full", r.ok ? "bg-emerald-500" : "bg-amber-500")}
               />
-              <span className="sr-only">{r.ok ? "✓" : "!"}</span>
+              <span className="sr-only">{r.ok ? "OK" : "!"}</span>
             </li>
           ))}
         </ul>
@@ -625,6 +627,19 @@ export function TodayScreen() {
           </div>
         </Card>
       </motion.div>
+
+      <NotificationSetup prompt />
+
+      {/* Haftalık bütçe: bir günün fazlası haftayı bozmaz */}
+      {summaryQ.data && (
+        <WeekBudgetCard
+          today={date}
+          target={targets?.calories ?? 0}
+          todayKcal={consumed}
+          byDate={summaryQ.data.byDate}
+          profile={d.profile}
+        />
+      )}
 
       {/* Antrenman sonrası protein hatırlatması — bugün antrenmanı olan ve hedefe ulaşmamışsa */}
       <ProteinNudgeCard

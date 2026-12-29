@@ -372,6 +372,13 @@ model PushEndpoint {
   @@index([userId])
 }
 
+// Sunucunun kendi ürettiği ayarlar (ör. bildirim anahtarları)
+model AppSetting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+}
+
 // Daily step totals — synced from Apple Health / Watch or manual entry
 model StepsLog {
   id        String   @id @default(cuid())

@@ -33,7 +33,7 @@ async function makePng(size, out, { maskable = false } = {}) {
     pipeline = sharp(icon);
   }
   await pipeline.png().toFile(out);
-  console.log(`✓ ${out} (${size}x${size}${maskable ? " maskable" : ""})`);
+  console.log(`[+] ${out} (${size}x${size}${maskable ? " maskable" : ""})`);
 }
 
 await makePng(192, resolve(root, "public/icon-192.png"));
@@ -43,4 +43,4 @@ await makePng(180, resolve(root, "public/apple-touch-icon.png"));
 
 // favicon fallback (32x32)
 await sharp(svgBuffer).resize(32, 32).png().toFile(resolve(root, "public/favicon-32.png"));
-console.log("✓ favicon-32.png");
+console.log("[+] favicon-32.png");

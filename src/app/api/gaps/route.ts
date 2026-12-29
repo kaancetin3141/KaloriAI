@@ -85,7 +85,7 @@ export async function GET(req: Request) {
     // --- katalog: tohumlanmış ortak yiyecekler (kullanıcıya özel olmayan) ---
     const diet = profile?.dietPreference ?? "any";
     const foods = await db.food.findMany({
-      where: { userId: null, deletedAt: null, source: "SEED" },
+      where: { userId: null, deletedAt: null, source: "SEED", category: { not: "ingredient" } },
     });
     // Diyet filtresi: kategori + isim bazlı tarama (bkz. src/lib/diet.ts)
     const allowed = foods.filter((f) => !excludedByDiet(f, diet));

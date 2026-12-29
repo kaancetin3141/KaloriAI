@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarDays, Play, Trash2, Layers, X, Check, Repeat, Plus, Pencil,
+  CalendarDays, MoonStar, Play, Trash2, Layers, X, Check, Repeat, Plus, Pencil,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -164,8 +164,9 @@ export function RoutineSection({ date, onStart }: Props) {
             </ul>
           </div>
         ) : (
-          <div className="rounded-2xl border bg-muted/30 p-4 text-sm text-muted-foreground text-center">
-            {dict.guided.restDayTitle} 🧘
+          <div className="rounded-2xl border bg-muted/30 p-4 text-sm text-muted-foreground flex items-center justify-center gap-2">
+            <MoonStar className="h-4 w-4 text-primary" aria-hidden />
+            {dict.guided.restDayTitle}
           </div>
         )}
 

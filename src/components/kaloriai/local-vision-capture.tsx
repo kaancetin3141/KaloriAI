@@ -46,13 +46,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import type { FoodIconKind } from "@/lib/vision/labels";
+import { FoodIcon } from "@/components/kaloriai/food-icon";
 import { AiResultEditor, type AiEditorResult } from "@/components/kaloriai/ai-result-editor";
 
 interface VisionItem {
   foodId: string;
   name: string;
   nameEn: string | null;
-  emoji: string;
+  icon: FoodIconKind;
   grams: number;
   kcal: number;
   protein: number;
@@ -113,7 +115,7 @@ function fromCatalog(f: CatalogFood, locale: string): VisionItem {
       foodId: f.id,
       name: locale === "en" && f.nameEn ? f.nameEn : f.name,
       nameEn: f.nameEn,
-      emoji: "🍽️",
+      icon: "plate",
       grams: 100,
       kcal: f.kcal100,
       protein: f.protein100,
@@ -459,12 +461,7 @@ export function LocalVisionCapture({
                                     : "border-border/70 bg-card/60 hover:border-primary/40"
                                 )}
                               >
-                                <span
-                                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-xl"
-                                  aria-hidden
-                                >
-                                  {item.emoji}
-                                </span>
+                                <FoodIcon kind={item.icon} />
                                 <span className="min-w-0 flex-1">
                                   <span className="flex items-baseline gap-2">
                                     <span className="truncate text-sm font-semibold text-foreground">

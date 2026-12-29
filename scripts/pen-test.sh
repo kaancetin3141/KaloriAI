@@ -13,9 +13,9 @@ JAR="/tmp/pt-${TS}.jar"
 PASS=0; FAIL=0; WARN=0
 TODAY=$(TZ=Europe/Istanbul date +%F)
 
-ok()   { PASS=$((PASS+1)); echo "  ✅ $1"; }
-bad()  { FAIL=$((FAIL+1)); echo "  ❌ $1"; }
-warn() { WARN=$((WARN+1)); echo "  ⚠️  $1"; }
+ok()   { PASS=$((PASS+1)); echo "  [+] $1"; }
+bad()  { FAIL=$((FAIL+1)); echo "  [x] $1"; }
+warn() { WARN=$((WARN+1)); echo "  [!]  $1"; }
 hdr()  { echo; echo "━━━ $1 ━━━"; }
 jget() { jq -r "$1" 2>/dev/null; }
 
@@ -104,10 +104,10 @@ for i in 1 2; do
 done
 if [[ "$REG_CODE" == "200" ]]; then ok "kayıt → 200 + çerez"; else
   # hesap zaten varsa giriş dene
-  login_retry "$PT_EMAIL" "$PT_PASS" "$JAR" && ok "mevcut hesaba giriş → 200" || { echo "⛔ oturum kurulamadı: $(cat /tmp/pt_reg)"; exit 1; }
+  login_retry "$PT_EMAIL" "$PT_PASS" "$JAR" && ok "mevcut hesaba giriş → 200" || { echo "[x] oturum kurulamadı: $(cat /tmp/pt_reg)"; exit 1; }
 fi
 ME=$(curl -s -b "$JAR" "$BASE/api/auth/me")
-echo "$ME" | grep -q "pentest" && ok "oturum çalışıyor (/api/auth/me)" || { echo "⛔ /me bozuk: $ME"; exit 1; }
+echo "$ME" | grep -q "pentest" && ok "oturum çalışıyor (/api/auth/me)" || { echo "[x] /me bozuk: $ME"; exit 1; }
 PT_UID=$(echo "$ME" | jget '.user.id')
 
 # Onboarding — hedefler olmadan çoğu endpoint anlamsız; premium kapı testleri için gerekli
@@ -486,5 +486,5 @@ rm -f "$JAR" /tmp/pt-${TS}* /tmp/pt_second.jar /tmp/pt_demo.jar /tmp/pt_t.jar /t
 
 echo
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "SONUÇ: ✅ $PASS geçti · ❌ $FAIL başarısız · ⚠️ $WARN uyarı"
+echo "SONUÇ: [+] $PASS geçti · [x] $FAIL başarısız · [!] $WARN uyarı"
 [[ "$FAIL" -gt 0 ]] && exit 1 || exit 0

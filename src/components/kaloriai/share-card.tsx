@@ -249,8 +249,14 @@ export function drawShareCard(canvas: HTMLCanvasElement, stats: ShareStats, dict
     const bdH = 148;
     glassPanel(ctx, 88, bdY, 904, bdH, 40, "rgba(251, 191, 36, 0.38)");
     ctx.fillStyle = C.amber;
-    ctx.font = `700 62px ${FONT_STACK}`;
-    ctx.fillText("★", 132, bdY + 100);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const radius = i % 2 ? 13 : 31;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(163 + Math.cos(a) * radius, bdY + 78 + Math.sin(a) * radius);
+    }
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = C.dim;
     ctx.font = `500 29px ${FONT_STACK}`;
     ctx.fillText(dict.shareCard.bestDay, 226, bdY + 58);

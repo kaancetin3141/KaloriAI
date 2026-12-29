@@ -4,7 +4,7 @@
  * - API requests: never cached (always network)
  * - Web Push (VAPID): background notifications + click-to-open
  */
-const CACHE = "kaloriai-v3";
+const CACHE = "kaloriai-v4";
 const PRECACHE = [
   "/",
   "/offline.html",
@@ -74,6 +74,10 @@ self.addEventListener("fetch", (event) => {
     // Yerli görü motoru: dosya adları sürümlü, bir kez inmesi yeter
     url.pathname.startsWith("/models/") ||
     url.pathname.startsWith("/ort/") ||
+    url.pathname.startsWith("/ocr/") ||
+    url.pathname.startsWith("/barcode/") ||
+    url.pathname.startsWith("/recipes/") ||
+    url.pathname.startsWith("/art/") ||
     url.pathname.startsWith("/icon") ||
     url.pathname === "/manifest.webmanifest" ||
     url.pathname === "/icon.svg" ||
@@ -114,8 +118,8 @@ self.addEventListener("push", (event) => {
     // Aynı etiketli eski bildirim (ör. dünkü öğle hatırlatması) hâlâ duruyorsa
     // yenisi onun yerine sessizce geçmesin, yeniden uyarsın
     renotify: true,
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: data.icon || "/icon-192.png",
+    badge: "/notif/badge.png",
     data: { url: data.url || "/" },
     vibrate: [80, 40, 80],
   };

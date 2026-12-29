@@ -30,4 +30,4 @@ else
   echo "systemd servisi bulunamadı — süreci elle yeniden başlatın."
 fi
 
-echo "✅ Dağıtım tamam."
+echo "[+] Dağıtım tamam."

@@ -21,7 +21,7 @@ function authorized(req: Request): boolean {
 export async function GET(req: Request) {
   try {
     if (!authorized(req)) throw new ApiError("UNAUTHORIZED", 401);
-    return Response.json(schedulerStatus());
+    return Response.json(await schedulerStatus());
   } catch (e) {
     return errorResponse(e);
   }

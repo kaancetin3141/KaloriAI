@@ -17,7 +17,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAppStore } from "@/stores/app-store";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import type { PlannerPlan } from "./weekly-planner-dialog";
+
+/** Yalnız malzeme kalemleri gerekir: haftalık plan da tek tarif de verilebilir. */
+type ShoppingSource = { meals: { items: { name: string; grams: number }[] }[] };
 
 interface ShoppingRow {
   name: string;
@@ -29,7 +31,7 @@ interface ShoppingRow {
  * gün planlıysa gramalar toplanır (ör. Yumurta 2 gün × 100 g → 200 g).
  */
 function aggregateRows(
-  plans: Record<string, PlannerPlan | undefined>,
+  plans: Record<string, ShoppingSource | undefined>,
   locale: string
 ): ShoppingRow[] {
   const map = new Map<string, ShoppingRow>();
@@ -63,11 +65,13 @@ export function ShoppingListDialog({
   onClose,
   plans,
   loading = false,
+  subtitle,
 }: {
   open: boolean;
   onClose: () => void;
-  plans: Record<string, PlannerPlan | undefined>;
+  plans: Record<string, ShoppingSource | undefined>;
   loading?: boolean;
+  subtitle?: string;
 }) {
   const dict = useAppStore((s) => s.dict);
 
@@ -80,7 +84,7 @@ export function ShoppingListDialog({
           </div>
           <div>
             <DialogTitle className="text-base font-bold">{dict.shoppingList.title}</DialogTitle>
-            <DialogDescription className="text-xs">{dict.shoppingList.subtitle}</DialogDescription>
+            <DialogDescription className="text-xs">{subtitle ?? dict.shoppingList.subtitle}</DialogDescription>
           </div>
         </DialogHeader>
         <ShoppingListBody plans={plans} loading={loading} />
@@ -93,7 +97,7 @@ function ShoppingListBody({
   plans,
   loading,
 }: {
-  plans: Record<string, PlannerPlan | undefined>;
+  plans: Record<string, ShoppingSource | undefined>;
   loading: boolean;
 }) {
   const dict = useAppStore((s) => s.dict);

@@ -5,7 +5,7 @@
  * over the static catalog, plus a custom-exercise fallback.
  */
 import { useMemo, useState } from "react";
-import { Search, Plus, Dumbbell, Sparkles } from "lucide-react";
+import { Search, Plus, Dumbbell, Sparkles, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -174,7 +174,7 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
                           {displayName(ex)}
                         </span>
                         <span className="block text-[11px] text-muted-foreground truncate">
-                          {ex.compound ? "★ " : ""}
+                          {ex.compound && <Star className="mr-1 inline h-3 w-3 fill-current align-[-1px]" aria-hidden />}
                           {dict.guided.equipment[ex.equipment]}
                           {ex.secondary.length > 0
                             ? ` · ${ex.secondary.map((s) => dict.guided.muscles[s]).join(", ")}`

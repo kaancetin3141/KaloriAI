@@ -40,4 +40,4 @@ if command -v sqlite3 >/dev/null 2>&1; then
   [ "$RESULT" = "ok" ] || { echo "YEDEK BOZUK: $DEST"; exit 1; }
 fi
 
-echo "✅ Yedek tamam: $DEST ($(du -sh "$DEST" | cut -f1))"
+echo "[+] Yedek tamam: $DEST ($(du -sh "$DEST" | cut -f1))"
