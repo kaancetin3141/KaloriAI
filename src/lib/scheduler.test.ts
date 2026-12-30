@@ -8,9 +8,24 @@ interface Row {
   time: string;
   enabled: boolean;
   lastSentDate: string | null;
-  user: { locale: string };
+  updatedAt: Date;
+  user: { locale: string; unitSystem: string };
 }
 let rows: Row[] = [];
+let logs: { date: string; items: { kcal: number }[] }[] = [];
+let measurements: { weightKg: number }[] = [];
+const user = { locale: "tr", unitSystem: "metric" };
+const row = (type: string, time: string, extra: Partial<Row> = {}): Row => ({
+  id: type,
+  userId: "u1",
+  type,
+  time,
+  enabled: true,
+  lastSentDate: null,
+  updatedAt: new Date("2026-06-01T00:00:00Z"),
+  user,
+  ...extra,
+});
 const endpoint = { id: "e1", userId: "u1", endpoint: "https://push.example/1", p256dh: "p", auth: "a" };
 const send = mock(async (..._args: unknown[]) => {});
 
@@ -30,7 +45,22 @@ mock.module("@/lib/db", () => ({
       findFirst: async ({ where }: { where: { type: string } }) => rows.find((r) => r.type === where.type) ?? null,
       update: async ({ where, data }: { where: { id: string }; data: Partial<Row> }) =>
         Object.assign(rows.find((r) => r.id === where.id)!, data),
+      createMany: async ({ data }: { data: { type: string; time: string }[] }) => {
+        for (const d of data) rows.push(row(d.type, d.time, { updatedAt: new Date() }));
+      },
     },
+    user: {
+      // Sorgunun koşulu taklit edilir: açık hatırlatıcısı olan ve bu türü hiç kurulmamış kullanıcı
+      findMany: async ({ where }: { where: { reminders: { none: { type: string } } } }) =>
+        rows.some((r) => r.enabled) && !rows.some((r) => r.type === where.reminders.none.type) ? [{ id: "u1" }] : [],
+    },
+    mealLog: {
+      count: async ({ where }: { where: { date: string } }) => logs.filter((l) => l.date === where.date).length,
+      findMany: async ({ where }: { where: { date: { gte: string; lte: string } } }) =>
+        logs.filter((l) => l.date >= where.date.gte && l.date <= where.date.lte),
+    },
+    targets: { findUnique: async () => ({ calories: 2000 }) },
+    bodyMeasurement: { findMany: async () => measurements },
   },
 }));
 
@@ -47,7 +77,10 @@ const saveTime = (time: string) =>
 beforeEach(() => {
   send.mockClear();
   send.mockImplementation(async () => {});
-  rows = [{ id: "r1", userId: "u1", type: "lunch", time: "12:30", enabled: true, lastSentDate: null, user: { locale: "tr" } }];
+  // Yeni türler kapalı satır olarak durur ki eski testler yalnız öğleni görsün
+  rows = [row("lunch", "12:30"), row("evening", "20:30", { enabled: false }), row("weekly", "10:00", { enabled: false })];
+  logs = [];
+  measurements = [];
 });
 
 test("saati gelen hatırlatıcı günde bir kez gider, geçmiş saatler topluca gitmez", async () => {
@@ -104,4 +137,65 @@ test("gönderim hatası günlüğe yazılır ve hatırlatıcı gönderilmiş say
   console.error = log;
   expect(spy).toHaveBeenCalledTimes(1);
   expect(rows[0].lastSentDate).toBeNull();
+});
+
+const payload = (call = 0) => JSON.parse(send.mock.calls[call][1] as string) as { title: string; body: string };
+
+test("akşam hatırlatması yalnız kayıtsız günde gider", async () => {
+  rows = [row("evening", "20:30"), row("weekly", "10:00", { enabled: false })];
+  logs = [{ date: "2026-06-15", items: [{ kcal: 500 }] }];
+  at("20:30");
+  await runReminderScan();
+  expect(send).not.toHaveBeenCalled();
+  logs = [{ date: "2026-06-14", items: [{ kcal: 500 }] }];
+  await runReminderScan();
+  await runReminderScan();
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("haftalık özet pazartesi, biten haftanın verisiyle gider", async () => {
+  rows = [row("weekly", "10:00"), row("evening", "20:30", { enabled: false })];
+  logs = [
+    { date: "2026-06-07", items: [{ kcal: 9000 }] }, // önceki hafta
+    { date: "2026-06-08", items: [{ kcal: 1000 }, { kcal: 900 }] },
+    { date: "2026-06-14", items: [{ kcal: 2100 }] },
+    { date: "2026-06-15", items: [{ kcal: 9000 }] }, // bugün
+  ];
+  at("10:00"); // 15 Haziran 2026 pazartesi
+  await runReminderScan();
+  await runReminderScan();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(payload().body).toStartWith("2 gün kayıt girdin. Günlük ortalaman 2.000 kcal");
+});
+
+test("haftalık özet başka gün ya da kayıtsız haftada gitmez", async () => {
+  rows = [row("weekly", "10:00"), row("evening", "20:30", { enabled: false })];
+  at("10:00");
+  await runReminderScan();
+  logs = [{ date: "2026-06-14", items: [{ kcal: 2100 }] }];
+  setSystemTime(new Date("2026-06-16T10:00:00+03:00"));
+  await runReminderScan();
+  expect(send).not.toHaveBeenCalled();
+});
+
+test("bildirimi açık kullanıcıya iki yeni hatırlatıcı bir kez kurulur, kapatılan geri açılmaz", async () => {
+  rows = [row("lunch", "12:30")];
+  at("07:00"); // sessiz saatte de kurulur, Profil'de hemen görünsün
+  await runReminderScan();
+  expect(rows.map((r) => [r.type, r.time, r.enabled])).toEqual([
+    ["lunch", "12:30", true],
+    ["evening", "20:30", true],
+    ["weekly", "10:00", true],
+  ]);
+  rows[1].enabled = false;
+  await runReminderScan();
+  expect(rows).toHaveLength(3);
+  expect(rows[1].enabled).toBe(false);
+});
+
+test("bütün hatırlatıcılarını kapatan kullanıcıya yenisi kurulmaz", async () => {
+  rows = [row("lunch", "12:30", { enabled: false })];
+  at("12:00");
+  await runReminderScan();
+  expect(rows).toHaveLength(1);
 });
