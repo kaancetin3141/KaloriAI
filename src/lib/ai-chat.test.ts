@@ -51,25 +51,44 @@ test("anahtar yoksa istek atılmaz, neden bellidir", async () => {
   expect(requests).toHaveLength(0);
 });
 
-test("yoğunlukta yeniden dener", async () => {
-  answers = [fail(429, "1302"), fail(429, "1305")];
+const models = () => requests.map((r) => r.body.model);
+
+test("yoğunlukta beklemeden sıradaki ücretsiz modele geçer", async () => {
+  answers = [fail(429, "1305")];
   expect(await aiChat(msg)).toBe("merhaba");
-  expect(requests).toHaveLength(3);
+  expect(models()).toEqual(["glm-4.7-flash", "glm-4.5-flash"]);
+});
+
+test("bütün modeller yoğunsa baştan dener", async () => {
+  answers = [fail(429, "1305"), fail(429, "1302"), fail(429, "1305")];
+  expect(await aiChat(msg)).toBe("merhaba");
+  expect(models()).toEqual(["glm-4.7-flash", "glm-4.5-flash", "glm-4.6v-flash", "glm-4.7-flash"]);
 });
 
 test("yoğunluk sürerse AI_BUSY döner", async () => {
-  answers = [fail(429, "1302"), fail(429, "1302"), fail(429, "1302")];
+  answers = Array.from({ length: 20 }, () => fail(429, "1302"));
   expect(await errorOf(aiChat(msg))).toEqual(["AI_BUSY", 503]);
+  expect(requests).toHaveLength(9);
 });
 
-test("günlük sınır ya da bakiye hatasında yeniden denemez", async () => {
-  answers = [fail(429, "1308")];
-  expect(await errorOf(aiChat(msg))).toEqual(["AI_BUSY", 503]);
-  expect(requests).toHaveLength(1);
+test("sınırı dolan ya da kaldırılan model bir daha denenmez", async () => {
+  answers = [fail(429, "1308"), fail(400, "1211"), fail(429, "1305"), fail(429, "1305")];
+  expect(await aiChat(msg)).toBe("merhaba");
+  expect(models()).toEqual(["glm-4.7-flash", "glm-4.5-flash", "glm-4.6v-flash", "glm-4.6v-flash", "glm-4.6v-flash"]);
+});
+
+test("model listesi .env ile değişir", async () => {
+  process.env.ZAI_TEXT_MODEL = "a, b";
+  answers = [fail(429, "1305")];
+  await aiChat(msg);
+  delete process.env.ZAI_TEXT_MODEL;
+  expect(models()).toEqual(["a", "b"]);
 });
 
 test("geçersiz anahtar AI_FAILED döner, boş yanıt da", async () => {
-  answers = [fail(401, "1000"), Response.json({ choices: [] })];
+  answers = [fail(401, "1000")];
   expect(await errorOf(aiChat(msg))).toEqual(["AI_FAILED", 502]);
+  expect(requests).toHaveLength(1);
+  answers = [Response.json({ choices: [] })];
   expect(await errorOf(aiChat(msg))).toEqual(["AI_FAILED", 502]);
 });
