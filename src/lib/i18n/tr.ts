@@ -314,6 +314,7 @@ export const tr = {
     errAuth: "Oturum doğrulanamadı — sayfayı yenileyip tekrar deneyin.",
     errSize: "Görsel çok büyük (10MB sınırı). Kamerayla çekmeyi deneyin.",
     errType: "Desteklenmeyen dosya türü — yalnızca JPG/PNG görsel.",
+    errBusy: "Yapay zekâ servisi şu an yoğun. Birazdan tekrar dene.",
     errNetwork: "Bağlantı kurulamadı — internet erişiminizi kontrol edip tekrar deneyin.",
     jobLost: "Analiz oturumu bulunamadı (bağlantı yenilendi) — lütfen tekrar deneyin.",
     jobStuck: "Analiz beklenenden uzun sürdü — lütfen tekrar deneyin.",
@@ -930,7 +931,7 @@ export const tr = {
       "Verilerin KVKK ve GDPR uyumunda işlenir. Yemek fotoğrafların yalnızca analiz için kullanılır, üçüncü kişilerle paylaşılmaz.",
     rights: "Hakların: verilerini indirme (JSON/CSV), düzeltme, silme. Hesap silince tüm veriler kalıcı olarak kaldırılır.",
     storage: "Veriler sunucuda saklanır; şifreler geri döndürülemez şekilde hash'lenir.",
-    aiData: "AI analizleri: fotoğrafın vision modeline gönderilir, ham analiz sonucu hesabında saklanır ve dilediğin an silinebilir.",
+    aiData: "AI özellikleri: yazdıkların, ilgili beslenme verilerin ve sunucuda analiz edilen fotoğraf yanıt üretmesi için Z.ai servisine (Singapur) gönderilir. Ham analiz sonucu hesabında saklanır ve dilediğin an silinebilir.",
   },
 
   proteinNudge: {

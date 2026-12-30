@@ -1,7 +1,7 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
 import { aiTextAllowed } from "@/lib/rate-limit";
 
@@ -51,15 +51,10 @@ export async function POST(req: Request) {
     const jobId = createAiJob(user.id);
 
     startAiJob(jobId, async () => {
-      const zai = await ZAI.create();
-      const completion = await zai.chat.completions.create({
-        messages: [
-          { role: "system", content: "You are a precise nutrition parser. Output only valid JSON." },
-          { role: "user", content: buildPrompt(text, locale) },
-        ],
-        thinking: { type: "disabled" },
-      });
-      const content = completion.choices[0]?.message?.content ?? "";
+      const content = await aiChat([
+        { role: "system", content: "You are a precise nutrition parser. Output only valid JSON." },
+        { role: "user", content: buildPrompt(text, locale) },
+      ]);
       const raw = extractJson(content);
       const resultSchema = z.object({
         items: z

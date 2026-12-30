@@ -1,7 +1,7 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { appToday } from "@/lib/tz";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
 import { aiTextAllowed } from "@/lib/rate-limit";
@@ -87,21 +87,16 @@ export async function POST(req: Request) {
     const jobId = createAiJob(user.id);
     startAiJob(jobId, async () => {
       const lang = locale === "en" ? "English" : "Turkish";
-      const zai = await ZAI.create();
-      const completion = await zai.chat.completions.create({
-        messages: [
-          {
-            role: "system",
-            content: "You are a Turkish nutrition coach. Respond ONLY with JSON, no markdown fences.",
-          },
-          {
-            role: "user",
-            content: `The user has ${remainingKcal} kcal and ${remainingProtein} g protein left today. Suggest 4 realistic Turkish/general meal ideas that fit. Respond ONLY with JSON: {"suggestions":[{"name":string (max 60 chars),"kcal":number (est. for the meal),"protein":number (g est),"why":string (max 90 chars, why it fits — e.g. 'protein açığını kapatır'),"searchTerm":string (1-2 generic food words to search in a food database, e.g. 'tavuk')}]} — 4 items, Turkish names if locale tr, English if en (current: ${lang}), no repeats.`,
-          },
-        ],
-        thinking: { type: "disabled" },
-      });
-      const content = completion.choices[0]?.message?.content ?? "";
+      const content = await aiChat([
+        {
+          role: "system",
+          content: "You are a Turkish nutrition coach. Respond ONLY with JSON, no markdown fences.",
+        },
+        {
+          role: "user",
+          content: `The user has ${remainingKcal} kcal and ${remainingProtein} g protein left today. Suggest 4 realistic Turkish/general meal ideas that fit. Respond ONLY with JSON: {"suggestions":[{"name":string (max 60 chars),"kcal":number (est. for the meal),"protein":number (g est),"why":string (max 90 chars, why it fits — e.g. 'protein açığını kapatır'),"searchTerm":string (1-2 generic food words to search in a food database, e.g. 'tavuk')}]} — 4 items, Turkish names if locale tr, English if en (current: ${lang}), no repeats.`,
+        },
+      ]);
       const raw = extractJson(content);
       const result = aiSchema.safeParse(raw);
       if (!result.success) throw new ApiError("AI_PARSE", 502);

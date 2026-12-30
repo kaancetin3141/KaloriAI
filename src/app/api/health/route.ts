@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { schedulerStatus } from "@/lib/scheduler";
+import { aiConfigured } from "@/lib/ai-chat";
 
 // KaloriAI — hafif sağlık ucu (Liveness probe)
 // Ana sayfa derlemesini tetiklemeden sürecin ayakta olduğunu doğrular.
@@ -15,6 +16,7 @@ export async function GET() {
     db: "kaloriai@postgresql-17",
     // Bildirimler dışarıdan da kontrol edilebilsin (kişisel veri yok)
     push: push && { keys: push.pushConfigured, scheduler: push.running, lastScan: push.lastScan?.now ?? null },
+    ai: { key: aiConfigured() },
     at: new Date().toISOString(),
   });
 }

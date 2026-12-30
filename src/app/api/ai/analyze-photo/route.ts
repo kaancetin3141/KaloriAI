@@ -1,8 +1,8 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { appToday } from "@/lib/tz";
 import { requireUser, errorResponse, ApiError, isPremium } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
 import { promises as fs } from "fs";
 import path from "path";
@@ -140,22 +140,15 @@ export async function POST(req: Request) {
 
     // Arka plan AI işi — sonucu iş kaydına yazar; ApiError kodları korunur.
     startAiJob(jobId, async () => {
-      const zai = await ZAI.create();
-      const completion = await zai.chat.completions.createVision({
-        model: "glm-4.5v",
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: buildPrompt(locale) },
-              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64}` } },
-            ],
-          },
-        ],
-        thinking: { type: "disabled" },
-      });
-      const content = completion.choices[0]?.message?.content ?? "";
-      if (!content) throw new ApiError("AI_FAILED", 502);
+      const content = await aiChat([
+        {
+          role: "user",
+          content: [
+            { type: "text", text: buildPrompt(locale) },
+            { type: "image_url", image_url: { url: `data:image/jpeg;base64,${base64}` } },
+          ],
+        },
+      ]);
 
       const raw = extractJson(content);
       const parsedResult = responseSchema.safeParse(raw);
