@@ -1,8 +1,8 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { appToday } from "@/lib/tz";
 import { requireUser, errorResponse, ApiError, isPremium } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { assertPublicHttpUrl, fetchWithGuard, UrlBlockedError } from "@/lib/url-guard";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
 
@@ -39,22 +39,7 @@ async function extractPage(url: string): Promise<{ title: string; text: string }
   // 0) SSRF guard — private/loopback/metadata hedefleri ve portlar engellenir
   await assertPublicHttpUrl(url);
 
-  // 1) SDK page_reader (clean extraction — dış serviste çözümlenir)
-  try {
-    const zai = await ZAI.create();
-    const res = (await zai.functions.invoke("page_reader", { url })) as {
-      code?: number;
-      data?: { title?: string; html?: string };
-    };
-    const html = res?.data?.html ?? "";
-    if (html.length > 200) {
-      return { title: res?.data?.title ?? "", text: htmlToText(html).slice(0, 12000) };
-    }
-  } catch {
-    // fall through to direct fetch
-  }
-
-  // 2) direct fetch + strip (SSRF guard'lı, redirect'ler hop-hop doğrulanır)
+  // 1) sayfayı doğrudan al + strip (SSRF guard'lı, redirect'ler hop-hop doğrulanır)
   const res = await fetchWithGuard(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; KaloriAI/1.0; +https://kaloriai.app)" },
     timeoutMs: 12000,
@@ -188,15 +173,10 @@ export async function POST(req: Request) {
       }
       if (page.text.length < 150) throw new ApiError("FETCH_FAILED", 422);
 
-      const zai = await ZAI.create();
-      const completion = await zai.chat.completions.create({
-        messages: [
-          { role: "system", content: "You are a precise recipe extractor. Output only valid JSON." },
-          { role: "user", content: buildPrompt(page.text, locale, pageUrl) },
-        ],
-        thinking: { type: "disabled" },
-      });
-      const content = completion.choices[0]?.message?.content ?? "";
+      const content = await aiChat([
+        { role: "system", content: "You are a precise recipe extractor. Output only valid JSON." },
+        { role: "user", content: buildPrompt(page.text, locale, pageUrl) },
+      ]);
       const raw = extractJson(content);
       const parsedDraft = draftSchema.safeParse(raw);
       if (!parsedDraft.success) {

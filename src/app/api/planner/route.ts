@@ -1,8 +1,8 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { appToday, addDaysIso } from "@/lib/tz";
 import { requireUser, errorResponse, ApiError, isPremium } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
 
 export const runtime = "nodejs";
@@ -106,26 +106,21 @@ interface PlannerContext {
 /** Tek günlük plan üret: AI turu + kayıt. (Arka plan işi içinde çağrılır.) */
 async function generateDayPlan(ctx: PlannerContext) {
   const lang = ctx.locale === "en" ? "English" : "Turkish";
-  const zai = await ZAI.create();
-  const completion = await zai.chat.completions.create({
-    messages: [
-      {
-        role: "system",
-        content: `You are a meal planner. Respond in ${lang} with ONLY valid JSON, no markdown, no comments. Every JSON string value MUST be wrapped in double quotes. Create a one-day meal plan (breakfast, lunch, dinner, snacks) that fits the user's daily targets, respecting their dietary preference. Prefer simple, common ${
-          ctx.locale === "tr" ? "Turkish" : "local"
-        } foods with realistic portions.`,
-      },
-      {
-        role: "user",
-        content: `Targets: ${ctx.targets.calories} kcal, P${ctx.targets.protein}/C${ctx.targets.carbs}/F${ctx.targets.fat}. Diet: ${
-          ctx.profile?.dietPreference ?? "any"
-        }. Allergens: ${ctx.profile?.allergens || "none"}. User type: ${ctx.profile?.userType ?? "general"}.
+  const content = await aiChat([
+    {
+      role: "system",
+      content: `You are a meal planner. Respond in ${lang} with ONLY valid JSON, no markdown, no comments. Every JSON string value MUST be wrapped in double quotes. Create a one-day meal plan (breakfast, lunch, dinner, snacks) that fits the user's daily targets, respecting their dietary preference. Prefer simple, common ${
+        ctx.locale === "tr" ? "Turkish" : "local"
+      } foods with realistic portions.`,
+    },
+    {
+      role: "user",
+      content: `Targets: ${ctx.targets.calories} kcal, P${ctx.targets.protein}/C${ctx.targets.carbs}/F${ctx.targets.fat}. Diet: ${
+        ctx.profile?.dietPreference ?? "any"
+      }. Allergens: ${ctx.profile?.allergens || "none"}. User type: ${ctx.profile?.userType ?? "general"}.
 Schema: {"meals":[{"mealType":"breakfast","name":"...","items":[{"name":"...","grams":0,"kcal":0,"protein":0,"carbs":0,"fat":0}]}],"totalKcal":0,"shoppingList":["..."]}`,
-      },
-    ],
-    thinking: { type: "disabled" },
-  });
-  const content = completion.choices[0]?.message?.content ?? "";
+    },
+  ]);
   const plan = dayPlanSchema.parse(extractJson(content));
 
   const saved = await db.plannerDay.upsert({
@@ -139,7 +134,6 @@ Schema: {"meals":[{"mealType":"breakfast","name":"...","items":[{"name":"...","g
 /** 7 günlük plan: tek AI çağrısı (tutarlı + ekonomik), 1 kez JSON onarım tekrarı. */
 async function generateWeekPlan(ctx: PlannerContext) {
   const lang = ctx.locale === "en" ? "English" : "Turkish";
-  const zai = await ZAI.create();
 
   const weekSystemPrompt = `You are a weekly meal planner. Respond in ${lang} with ONLY valid JSON, no markdown, no comments. IMPORTANT: every JSON string value MUST be wrapped in double quotes. Create a 7-day meal plan (each day: breakfast, lunch, dinner, snacks) that fits the user's daily targets. Vary the meals across days, keep it realistic and repeatable. Prefer simple, common ${
     ctx.locale === "tr" ? "Turkish" : "local"
@@ -174,8 +168,7 @@ Schema: {"days":[{"meals":[{"mealType":"breakfast","name":"...","items":[{"name"
                 "Your previous response was not valid JSON (a string value was missing double quotes). Return the full plan again as strictly valid JSON — quote every string value.",
             },
           ];
-    const completion = await zai.chat.completions.create({ messages, thinking: { type: "disabled" } });
-    const content = completion.choices[0]?.message?.content ?? "";
+    const content = await aiChat(messages);
     raw = content;
     try {
       const parsed = extractJson(content);

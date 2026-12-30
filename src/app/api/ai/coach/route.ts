@@ -1,8 +1,8 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { appToday } from "@/lib/tz";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
 import { aiTextAllowed } from "@/lib/rate-limit";
 
@@ -73,12 +73,7 @@ export async function POST(req: Request) {
     const jobId = createAiJob(user.id);
 
     startAiJob(jobId, async () => {
-      const zai = await ZAI.create();
-      const completion = await zai.chat.completions.create({
-        messages: chatMessages,
-        thinking: { type: "disabled" },
-      });
-      const reply = completion.choices[0]?.message?.content?.trim() || "…";
+      const reply = await aiChat(chatMessages);
       await db.aiChatMessage.createMany({
         data: [
           { userId: user.id, role: "user", content: parsed.data.message },

@@ -228,6 +228,7 @@ export function AiCapture({
         else if (err.code === "FILE_TYPE" || err.status === 415) setErrMsg(dict.ai.errType);
         else if (err.code === "JOB_NOT_FOUND" || err.status === 404) setErrMsg(dict.ai.jobLost);
         else if (err.code === "AI_TIMEOUT" || err.status === 504) setErrMsg(dict.ai.jobStuck);
+        else if (err.code === "AI_BUSY") setErrMsg(dict.ai.errBusy);
         else setErrMsg(null); // → genel mesaj
         return;
       }

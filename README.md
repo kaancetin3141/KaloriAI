@@ -2,7 +2,7 @@
 
 Fotoğraf çek, kalorini bil. Yemek fotoğrafını AI analiz eder, kullanıcı düzeltir ve kaydeder. Türk mutfağı önceliği (mantı, lahmacun, börek, kebap, mercimek çorbası…), sporcu modu, adaptif TDEE, premium üyelik.
 
-> **Not (ortam uyarlama):** Orijinal spesifikasyon Expo/Supabase hedefliydi; bu ortamın zorunlu stack'i **Next.js 16 (App Router) + TypeScript + Prisma/SQLite** olduğu için ürünün **web sürümü** uygulanmıştır. Katman birebir karşılıklıdır: Edge Function → API Route, Supabase Storage → özel upload klasörü + sahip kontrolü, Claude Vision → z-ai-web-dev-sdk VLM, RevenueCat → simüle abonelik akışı.
+> **Not (ortam uyarlama):** Orijinal spesifikasyon Expo/Supabase hedefliydi; bu ortamın zorunlu stack'i **Next.js 16 (App Router) + TypeScript + Prisma/SQLite** olduğu için ürünün **web sürümü** uygulanmıştır. Katman birebir karşılıklıdır: Edge Function → API Route, Supabase Storage → özel upload klasörü + sahip kontrolü, Claude Vision → Z.ai GLM, RevenueCat → simüle abonelik akışı.
 
 ## Özellikler
 
@@ -56,7 +56,7 @@ bun run dev
 
 ## Ortam Değişkenleri
 
-`.env.example` dosyasına bakın. Zorunlu tek değişken `DATABASE_URL`'dir; AI anahtarları **istemciye asla sızmaz** (z-ai SDK yalnızca sunucu tarafında).
+`.env.example` dosyasına bakın. Zorunlu tek değişken `DATABASE_URL`'dir; AI anahtarları **istemciye asla sızmaz** (yalnızca sunucu tarafında, `src/lib/ai-chat.ts`). Yapay zekâ için `ZAI_API_KEY` gerekir: `sudo bash deploy/kaloriai-ai-kur.sh` anahtarı sorar, dener ve ekler. Durum: `/api/health` → `ai.key`.
 
 ## Veri Modeli (özet)
 

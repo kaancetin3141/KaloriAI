@@ -1,7 +1,7 @@
 import { z } from "zod";
-import ZAI from "z-ai-web-dev-sdk";
 import { db } from "@/lib/db";
 import { requireUser, errorResponse, ApiError } from "@/lib/auth";
+import { aiChat } from "@/lib/ai-chat";
 import { appDaysAgoStr } from "@/lib/tz";
 import { calcStreak } from "@/lib/calculations";
 import { createAiJob, getAiJob, startAiJob } from "@/lib/ai-jobs";
@@ -114,21 +114,16 @@ export async function POST(req: Request) {
     if (!aiTextAllowed(user)) throw new ApiError("QUOTA_EXCEEDED", 429);
     const jobId = createAiJob(user.id);
     startAiJob(jobId, async () => {
-      const zai = await ZAI.create();
-      const completion = await zai.chat.completions.create({
-        messages: [
-          {
-            role: "system",
-            content: `You are a supportive nutrition coach. Respond in ${lang}. Write 2-3 SHORT sentences (max 60 words) summarizing the user's week with one concrete, encouraging observation and one small actionable suggestion. Never give medical advice. Use a warm, neutral tone. Avoid weight-shaming language.`,
-          },
-          {
-            role: "user",
-            content: `My weekly nutrition stats: ${JSON.stringify(stats)}`,
-          },
-        ],
-        thinking: { type: "disabled" },
-      });
-      const insight = completion.choices[0]?.message?.content?.trim() || "";
+      const insight = await aiChat([
+        {
+          role: "system",
+          content: `You are a supportive nutrition coach. Respond in ${lang}. Write 2-3 SHORT sentences (max 60 words) summarizing the user's week with one concrete, encouraging observation and one small actionable suggestion. Never give medical advice. Use a warm, neutral tone. Avoid weight-shaming language.`,
+        },
+        {
+          role: "user",
+          content: `My weekly nutrition stats: ${JSON.stringify(stats)}`,
+        },
+      ]);
       if (insight) {
         cacheSweep();
         cache.set(cacheKey, { at: Date.now(), text: insight });

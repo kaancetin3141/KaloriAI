@@ -316,6 +316,7 @@ export const en: Dictionary = {
     errAuth: "Session could not be verified — refresh the page and try again.",
     errSize: "Image is too large (10MB limit). Try taking a photo with the camera instead.",
     errType: "Unsupported file type — JPG/PNG images only.",
+    errBusy: "The AI service is busy right now. Try again shortly.",
     errNetwork: "Could not connect — check your internet connection and try again.",
     jobLost: "Analysis session not found (connection was refreshed) — please try again.",
     jobStuck: "Analysis took longer than expected — please try again.",
@@ -932,7 +933,7 @@ export const en: Dictionary = {
       "Your data is processed in line with GDPR. Your meal photos are used only for analysis and are never shared with third parties.",
     rights: "Your rights: download (JSON/CSV), correct and delete your data. Deleting your account removes everything permanently.",
     storage: "Data is stored on the server; passwords are irreversibly hashed.",
-    aiData: "AI analyses: your photo is sent to a vision model, the raw result is stored on your account and can be deleted anytime.",
+    aiData: "AI features: what you write, the related nutrition data and any photo analysed on the server are sent to the Z.ai service (Singapore) to produce the answer. The raw result is stored on your account and can be deleted anytime.",
   },
   proteinNudge: {
     title: "Workout done — time for protein",
