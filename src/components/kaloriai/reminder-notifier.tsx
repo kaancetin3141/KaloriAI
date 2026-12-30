@@ -72,7 +72,7 @@ export function ReminderNotifier() {
       const reminders = remindersQ.data?.reminders ?? [];
       if (reminders.length === 0) return;
       const now = new Date();
-      // Quiet hours (22:00–08:00 local): no local notifications at night.
+      // Quiet hours (22:00–07:00 local): no local notifications at night.
       if (isQuietMinute(now.getHours() * 60 + now.getMinutes())) return;
       const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       const today = now.toLocaleDateString("en-CA");

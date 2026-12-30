@@ -728,7 +728,7 @@ export const tr = {
       evening: "Kayıt yoksa",
       weekly: "Pazartesi",
     },
-    quietHours: "Sessiz saatler (22:00–08:00)",
+    quietHours: "Sessiz saatler (22:00–07:00)",
     quietHoursWarn: "Sessiz saatte, bildirim gelmez",
     subscription: "Üyelik",
     free: "Ücretsiz",
