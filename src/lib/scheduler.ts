@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { sendPushToUser, getVapidPublicKey } from "@/lib/push";
 import { isQuietMinute, minuteOfTime } from "@/lib/quiet-hours";
+import { addDaysIso } from "@/lib/tz";
+import { weekSummaryBody } from "@/lib/week-summary";
 
 /**
  * Server-side reminder scheduler.
@@ -81,11 +83,72 @@ function reminderPayload(type: string, locale: string): ReminderMeta {
       return tr
         ? { title: "Antrenman vakti", body: "Hareket zamanı — antrenmanını kaydet, yakılan kalorileri gör." }
         : { title: "Workout time", body: "Time to move — log your workout and see calories burned." };
+    case "evening":
+      return tr
+        ? { title: "Bugün kayıt yok", body: "Bugün hiç öğün kaydetmedin. Aklındakileri şimdi ekle, serin bozulmasın." }
+        : { title: "Nothing logged today", body: "You haven't logged a meal today. Add what you remember and keep your streak." };
     default:
       return tr
         ? { title: "KaloriAI hatırlatması", body: "Planına sadık kal — bugünkü kaydını yap." }
         : { title: "KaloriAI reminder", body: "Stay on track — make today's entry." };
   }
+}
+
+/**
+ * Kullanıcı seçmeden kurulan hatırlatıcılar. Bildirimi açık ve en az bir hatırlatıcısı
+ * çalışan herkese bir kez eklenir; Profil'den kapatılınca satır durur, geri açılmaz.
+ */
+const AUTO_REMINDERS = [
+  { type: "evening", time: "20:30" },
+  { type: "weekly", time: "10:00" },
+];
+
+async function addAutoReminders(): Promise<void> {
+  for (const r of AUTO_REMINDERS) {
+    const users = await db.user.findMany({
+      where: { pushEndpoints: { some: {} }, reminders: { some: { enabled: true }, none: { type: r.type } } },
+      select: { id: true },
+    });
+    if (users.length > 0) await db.reminder.createMany({ data: users.map((u) => ({ userId: u.id, ...r })) });
+  }
+}
+
+/** Gönderilecek metin; bugün gönderilecek bir şey yoksa null */
+async function messageFor(
+  r: { userId: string; type: string; user: { locale: string; unitSystem: string } },
+  today: string
+): Promise<ReminderMeta | null> {
+  const meals = { userId: r.userId, isTemplate: false, deletedAt: null };
+  if (r.type === "evening") {
+    const logged = await db.mealLog.count({ where: { ...meals, date: today } });
+    return logged > 0 ? null : reminderPayload(r.type, r.user.locale);
+  }
+  if (r.type === "weekly") {
+    if (new Date(`${today}T00:00:00Z`).getUTCDay() !== 1) return null; // yalnız pazartesi
+    const date = { gte: addDaysIso(today, -7), lte: addDaysIso(today, -1) };
+    const [logs, targets, measurements] = await Promise.all([
+      db.mealLog.findMany({ where: { ...meals, date }, select: { date: true, items: { select: { kcal: true } } } }),
+      db.targets.findUnique({ where: { userId: r.userId }, select: { calories: true } }),
+      db.bodyMeasurement.findMany({
+        where: { userId: r.userId, date, weightKg: { not: null } },
+        orderBy: { date: "asc" },
+        select: { weightKg: true },
+      }),
+    ]);
+    const byDay = new Map<string, number>();
+    for (const l of logs) byDay.set(l.date, (byDay.get(l.date) ?? 0) + l.items.reduce((a, i) => a + i.kcal, 0));
+    const body = weekSummaryBody(
+      {
+        dayKcal: [...byDay.values()],
+        target: targets?.calories ?? null,
+        weights: measurements.map((m) => m.weightKg!),
+        unitSystem: r.user.unitSystem,
+      },
+      r.user.locale
+    );
+    return body ? { title: r.user.locale === "en" ? "Your week in review" : "Haftalık özetin", body } : null;
+  }
+  return reminderPayload(r.type, r.user.locale);
 }
 
 export interface ScanResult {
@@ -114,6 +177,7 @@ export function runReminderScan(): Promise<ScanResult> {
 
 async function scanReminders(): Promise<ScanResult> {
   const now = tzNow();
+  await addAutoReminders().catch((err) => console.error("[scheduler] yeni hatırlatıcılar kurulamadı:", err));
   // Quiet hours (22:00–08:00 APP_TZ): skip the whole scan — nothing is due-safe
   // to send at night, and lastSentDate stays untouched so nothing is lost.
   if (isQuietMinute(now.minuteOfDay)) {
@@ -128,7 +192,7 @@ async function scanReminders(): Promise<ScanResult> {
       time: true,
       lastSentDate: true,
       updatedAt: true,
-      user: { select: { locale: true } },
+      user: { select: { locale: true, unitSystem: true } },
     },
   });
 
@@ -144,7 +208,12 @@ async function scanReminders(): Promise<ScanResult> {
     if (delta < 0 || delta > GRACE_MIN) continue;
     // Saati az önce geçmişe ayarlanan hatırlatıcı hemen çalmasın
     if (delta > 3 && Date.now() - r.updatedAt.getTime() < delta * 60_000) continue;
-    const meta = reminderPayload(r.type, r.user.locale);
+    // Bir kullanıcının verisi okunamazsa diğerlerinin hatırlatıcısı kaybolmasın
+    const meta = await messageFor(r, now.date).catch((err) => {
+      console.error(`[scheduler] ${r.type} hazırlanamadı:`, err);
+      return null;
+    });
+    if (!meta) continue;
     const res = await sendPushToUser(r.userId, { title: meta.title, body: meta.body, tag: `reminder-${r.type}`, url: "/", icon: `/notif/${r.type}.png` });
     sent += res.sent;
     pruned += res.pruned;

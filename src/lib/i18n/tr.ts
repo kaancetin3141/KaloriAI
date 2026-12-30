@@ -721,6 +721,12 @@ export const tr = {
       water: "Su",
       weigh_in: "Tartılma",
       workout: "Antrenman",
+      evening: "Akşam kontrolü",
+      weekly: "Haftalık özet",
+    },
+    reminderHints: {
+      evening: "Kayıt yoksa",
+      weekly: "Pazartesi",
     },
     quietHours: "Sessiz saatler (22:00–08:00)",
     quietHoursWarn: "Sessiz saatte, bildirim gelmez",

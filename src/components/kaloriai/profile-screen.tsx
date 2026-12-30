@@ -624,7 +624,7 @@ const DIET_LABEL_KEYS: Record<string, "vegetarian" | "vegan" | "glutenFree" | "h
   halal: "halal",
 };
 
-const REMINDER_TYPES = ["breakfast", "lunch", "dinner", "water", "weigh_in", "workout"] as const;
+const REMINDER_TYPES = ["breakfast", "lunch", "dinner", "water", "weigh_in", "workout", "evening", "weekly"] as const;
 type ReminderType = (typeof REMINDER_TYPES)[number];
 const REMINDER_ART: Record<ReminderType, string> = {
   breakfast: "kahvalti",
@@ -633,6 +633,8 @@ const REMINDER_ART: Record<ReminderType, string> = {
   water: "su",
   weigh_in: "tarti",
   workout: "halter",
+  evening: "takvim",
+  weekly: "ders/grafik",
 };
 const DEFAULT_TIMES: Record<ReminderType, string> = {
   breakfast: "08:00",
@@ -641,6 +643,8 @@ const DEFAULT_TIMES: Record<ReminderType, string> = {
   water: "15:00",
   weigh_in: "08:30",
   workout: "18:00",
+  evening: "20:30",
+  weekly: "10:00",
 };
 
 export function ProfileScreen() {
@@ -1495,6 +1499,11 @@ export function ProfileScreen() {
                   <img src={`/art/${REMINDER_ART[t]}.webp`} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 shrink-0" />
                   <Label htmlFor={`rem-${t}`} className="flex-1 flex-col items-start gap-0 text-sm cursor-pointer">
                     {dict.profile.reminderTypes[t]}
+                    {(t === "evening" || t === "weekly") && (
+                      <span className="mt-1 text-[11px] font-normal leading-snug text-muted-foreground">
+                        {dict.profile.reminderHints[t]}
+                      </span>
+                    )}
                     {rem.enabled && rem.time && isQuietMinute(minuteOfTime(rem.time)) && (
                       <span className="mt-1 text-[11px] font-normal leading-snug text-amber-600 dark:text-amber-400">
                         {dict.profile.quietHoursWarn}

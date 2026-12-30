@@ -723,6 +723,12 @@ export const en: Dictionary = {
       water: "Water",
       weigh_in: "Weigh-in",
       workout: "Workout",
+      evening: "Evening check",
+      weekly: "Weekly summary",
+    },
+    reminderHints: {
+      evening: "If nothing logged",
+      weekly: "Mondays",
     },
     quietHours: "Quiet hours (22:00–08:00)",
     quietHoursWarn: "In quiet hours, no notification",

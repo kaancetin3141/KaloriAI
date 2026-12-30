@@ -78,7 +78,8 @@ export function ReminderNotifier() {
       const today = now.toLocaleDateString("en-CA");
 
       for (const r of reminders) {
-        if (!r.enabled) continue;
+        // İçeriği sunucuda hazırlanan türler yalnız sunucu bildirimiyle gelir
+        if (!r.enabled || !(r.type in bodies)) continue;
         const key = `${r.type}`;
         if (r.time !== hhmm) continue;
         // Saat de anahtarda: bugün içinde ileri alınan hatırlatıcı yeniden çalar
@@ -90,7 +91,7 @@ export function ReminderNotifier() {
         try {
           window.localStorage.setItem(FIRED_KEY, JSON.stringify(firedRef.current));
           if (!pushCovers) {
-            void showNotification(bodies[r.type] ?? r.type, `kaloriai-${r.type}-${slot}`).catch(() => {});
+            void showNotification(bodies[r.type], `kaloriai-${r.type}-${slot}`).catch(() => {});
           }
         } catch {
           /* notification failures must never break the UI */

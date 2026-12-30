@@ -353,7 +353,7 @@ model Reminder {
   id           String   @id @default(cuid())
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type         String // breakfast | lunch | dinner | water | weigh_in | workout
+  type         String // breakfast | lunch | dinner | water | weigh_in | workout | evening | weekly
   time         String // HH:mm
   enabled      Boolean  @default(true)
   lastSentDate String? // YYYY-MM-DD in app timezone — server-side push dedupe

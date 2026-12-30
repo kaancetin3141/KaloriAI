@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 const upsertSchema = z.object({
-  type: z.enum(["breakfast", "lunch", "dinner", "water", "weigh_in", "workout"]),
+  type: z.enum(["breakfast", "lunch", "dinner", "water", "weigh_in", "workout", "evening", "weekly"]),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   enabled: z.boolean().default(true),
 });
