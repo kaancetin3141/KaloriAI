@@ -21,7 +21,7 @@ const APP_TZ = process.env.APP_TZ ?? "Europe/Istanbul";
 const GRACE_MIN = 20;
 
 /**
- * Quiet hours 22:00–08:00 in APP_TZ (Europe/Istanbul — product default locale is
+ * Quiet hours 22:00–07:00 in APP_TZ (Europe/Istanbul — product default locale is
  * Turkish). Push notifications are never sent inside this night window; reminders
  * due during it are skipped for that day (same policy as the client-side notifier).
  * The rule itself lives in quiet-hours.ts.
@@ -178,7 +178,7 @@ export function runReminderScan(): Promise<ScanResult> {
 async function scanReminders(): Promise<ScanResult> {
   const now = tzNow();
   await addAutoReminders().catch((err) => console.error("[scheduler] yeni hatırlatıcılar kurulamadı:", err));
-  // Quiet hours (22:00–08:00 APP_TZ): skip the whole scan — nothing is due-safe
+  // Quiet hours (22:00–07:00 APP_TZ): skip the whole scan — nothing is due-safe
   // to send at night, and lastSentDate stays untouched so nothing is lost.
   if (isQuietMinute(now.minuteOfDay)) {
     return { tz: APP_TZ, now: now.hhmm, date: now.date, checked: 0, sent: 0, marked: 0, pruned: 0 };

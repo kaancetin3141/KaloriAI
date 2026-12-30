@@ -119,10 +119,19 @@ test("aynı anda iki tarama tek bildirim gönderir", async () => {
 });
 
 test("sessiz saatlerde bildirim gitmez", async () => {
-  rows[0].time = "07:30";
+  for (const time of ["06:59", "22:00"]) {
+    rows[0].time = time;
+    at(time);
+    await runReminderScan();
+  }
+  expect(send).not.toHaveBeenCalled();
+});
+
+test("07:30 kahvaltı hatırlatıcısı gider", async () => {
+  rows = [row("breakfast", "07:30"), ...rows.slice(1)];
   at("07:30");
   await runReminderScan();
-  expect(send).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 test("gönderim hatası günlüğe yazılır ve hatırlatıcı gönderilmiş sayılmaz", async () => {
@@ -180,7 +189,7 @@ test("haftalık özet başka gün ya da kayıtsız haftada gitmez", async () => 
 
 test("bildirimi açık kullanıcıya iki yeni hatırlatıcı bir kez kurulur, kapatılan geri açılmaz", async () => {
   rows = [row("lunch", "12:30")];
-  at("07:00"); // sessiz saatte de kurulur, Profil'de hemen görünsün
+  at("06:00"); // sessiz saatte de kurulur, Profil'de hemen görünsün
   await runReminderScan();
   expect(rows.map((r) => [r.type, r.time, r.enabled])).toEqual([
     ["lunch", "12:30", true],

@@ -730,7 +730,7 @@ export const en: Dictionary = {
       evening: "If nothing logged",
       weekly: "Mondays",
     },
-    quietHours: "Quiet hours (22:00–08:00)",
+    quietHours: "Quiet hours (22:00–07:00)",
     quietHoursWarn: "In quiet hours, no notification",
     subscription: "Subscription",
     free: "Free",
